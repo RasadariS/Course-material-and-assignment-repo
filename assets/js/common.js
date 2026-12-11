@@ -166,15 +166,64 @@
     },
     // Form/page: Course upload form
     'course/courseupload.php': function () {
+    var allowedExtensions = /\.(pdf|doc|docx|ppt|pptx|xls|xlsx|txt|zip)$/i;
+
+    function validateFileField(fileField) {
+      var file = fileField.input.files[0];
+      fileField.input.setCustomValidity('');
+
+      if (!file) {
+        fileField.status.textContent = '';
+        return;
+      }
+
+      if (!allowedExtensions.test(file.name)) {
+        fileField.input.setCustomValidity('Choose a PDF, Word, PowerPoint, Excel, text, or ZIP file.');
+        fileField.status.textContent = 'Unsupported file type.';
+      } else if (file.size < 1) {
+        fileField.input.setCustomValidity('The selected file is empty.');
+        fileField.status.textContent = 'The selected file is empty.';
+      } else if (file.size > 20 * 1024 * 1024) {
+        fileField.input.setCustomValidity('The selected file is larger than 20 MB.');
+        fileField.status.textContent = 'File exceeds the 20 MB limit.';
+      } else {
+        fileField.status.textContent = file.name + ' (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB)';
+      }
+    }
+
     [
       { input: document.getElementById('materialFile'), status: document.getElementById('materialFileStatus') },
       { input: document.getElementById('assignmentFile'), status: document.getElementById('assignmentFileStatus') }
     ].forEach(function (fileField) {
       fileField.input.addEventListener('change', function () {
-        var file = fileField.input.files[0];
-        fileField.status.textContent = file
-          ? file.name + ' (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB)'
-          : '';
+        validateFileField(fileField);
+      });
+    });
+
+    ['materialForm', 'assignmentForm'].forEach(function (formId) {
+      var form = document.getElementById(formId);
+      if (!form) return;
+
+      form.addEventListener('submit', function (event) {
+        var inputs = form.querySelectorAll('input[type="text"], textarea');
+        inputs.forEach(function (input) {
+          if (input.name === 'title' || input.name === 'instructions') {
+            input.setCustomValidity(input.value.trim() ? '' : 'This field cannot contain only spaces.');
+          }
+        });
+
+        var fileInput = form.querySelector('input[type="file"]');
+        if (fileInput && fileInput.files.length) {
+          var status = document.getElementById(fileInput.id === 'materialFile'
+            ? 'materialFileStatus'
+            : 'assignmentFileStatus');
+          validateFileField({ input: fileInput, status: status });
+        }
+
+        if (!form.checkValidity()) {
+          event.preventDefault();
+          form.reportValidity();
+        }
       });
     });
 

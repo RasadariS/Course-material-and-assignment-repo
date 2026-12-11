@@ -241,8 +241,10 @@ try {
 
         if ($assignmentModuleIdValue === false ||
             $assignmentTitle === '' ||
+            strlen($assignmentTitle) < 3 ||
             strlen($assignmentTitle) > 150 ||
             $assignmentInstructions === '' ||
+            strlen($assignmentInstructions) < 3 ||
             strlen($assignmentInstructions) > 65535 ||
             $assignmentWeek === false ||
             $deadlineDate === false ||
@@ -324,6 +326,7 @@ try {
 
         if ($moduleId === false ||
             $materialTitle === '' ||
+            strlen($materialTitle) < 3 ||
             strlen($materialTitle) > 150 ||
             $week === false ||
             $materialId === false) {
@@ -468,8 +471,10 @@ try {
         if ($assignmentId === false ||
             $moduleId === false ||
             $assignmentTitle === '' ||
+            strlen($assignmentTitle) < 3 ||
             strlen($assignmentTitle) > 150 ||
             $assignmentInstructions === '' ||
+            strlen($assignmentInstructions) < 3 ||
             strlen($assignmentInstructions) > 65535 ||
             $week === false ||
             $deadlineDate === false ||
@@ -603,13 +608,19 @@ try {
     } elseif ($action !== 'upload_material') {
       $errorMessage = 'Choose a valid form action and try again.';
     } else {
+      $submittedToken = $_POST['csrf_token'] ?? '';
+
+      if (!is_string($submittedToken) ||
+          !hash_equals($_SESSION['course_material_upload_csrf'], $submittedToken)) {
+        $errorMessage = 'Your form expired. Reload the page and try again.';
+      } else {
         $selectedModuleId = is_string($_POST['module_id'] ?? null) ? trim($_POST['module_id']) : '';
         $materialTitle = is_string($_POST['title'] ?? null) ? trim($_POST['title']) : '';
         $weekNumber = is_string($_POST['week_number'] ?? null) ? trim($_POST['week_number']) : '';
         $moduleId = filter_var($selectedModuleId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $week = filter_var($weekNumber, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-        if ($moduleId === false || $materialTitle === '' || strlen($materialTitle) > 150 || $week === false) {
+        if ($moduleId === false || $materialTitle === '' || strlen($materialTitle) < 3 || strlen($materialTitle) > 150 || $week === false) {
           $errorMessage = 'Choose a module, enter a title, and enter a week number greater than zero.';
         } else {
           $assignedModule = $pdo->prepare(
@@ -652,6 +663,7 @@ try {
           }
         }
       }
+    }
     }
 
   if ($instructorId !== null) {
@@ -826,7 +838,7 @@ try {
           </div>
           <div class="form-group">
             <label for="materialTitle">Material Title</label>
-            <input class="form-control" id="materialTitle" name="title" type="text" maxlength="150" required value="<?php echo courseUploadEscape($materialTitle); ?>">
+            <input class="form-control" id="materialTitle" name="title" type="text" minlength="3" maxlength="150" pattern=".*\S.*" title="Enter at least 3 characters, not only spaces." required value="<?php echo courseUploadEscape($materialTitle); ?>">
           </div>
           <div class="form-group">
             <label for="materialWeek">Week Number</label>
@@ -930,11 +942,11 @@ try {
             </div>
             <div class="form-group">
               <label for="assignmentTitle">Title</label>
-              <input class="form-control" id="assignmentTitle" name="title" type="text" maxlength="150" required value="<?php echo courseUploadEscape($assignmentTitle); ?>">
+              <input class="form-control" id="assignmentTitle" name="title" type="text" minlength="3" maxlength="150" pattern=".*\S.*" title="Enter at least 3 characters, not only spaces." required value="<?php echo courseUploadEscape($assignmentTitle); ?>">
             </div>
             <div class="form-group">
               <label for="assignmentInstructions">Instructions</label>
-              <textarea class="form-control" id="assignmentInstructions" name="instructions" rows="3" maxlength="65535" required><?php echo courseUploadEscape($assignmentInstructions); ?></textarea>
+              <textarea class="form-control" id="assignmentInstructions" name="instructions" rows="3" minlength="3" maxlength="65535" required><?php echo courseUploadEscape($assignmentInstructions); ?></textarea>
             </div>
             <div class="form-row">
               <div class="form-group col-6">
