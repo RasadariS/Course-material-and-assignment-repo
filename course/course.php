@@ -10,6 +10,10 @@ function coursePageEscape($value): string
 
 $userId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $userRole = strtolower((string) ($_SESSION['role'] ?? ''));
+if ($userId === false) {
+  header('Location: ../login.php');
+  exit;
+}
 if ($userRole === 'student' && empty($_SESSION['course_submission_csrf'])) {
   $_SESSION['course_submission_csrf'] = bin2hex(random_bytes(32));
 }
@@ -98,7 +102,8 @@ try {
     $assignments = $assignmentLookup->fetchAll();
 
     $materialLookup = $pdo->prepare(
-      'SELECT cm.title, cm.week_number, cm.file_path
+      'SELECT cm.material_id, cm.module_id, cm.title, cm.week_number, cm.file_path,
+              m.module_code, m.module_name
        FROM course_materials cm
        INNER JOIN modules m ON m.module_id = cm.module_id
        INNER JOIN semesters s ON s.semester_id = m.semester_id
@@ -124,6 +129,14 @@ try {
         foreach ($enrollmentLookup->fetchAll(PDO::FETCH_COLUMN) as $moduleId) {
           $enrolledModuleIds[] = (int) $moduleId;
         }
+
+        // Students only see materials for modules they are enrolled in.
+        $courseMaterials = array_values(array_filter(
+          $courseMaterials,
+          function ($material) use ($enrolledModuleIds) {
+            return in_array((int) $material['module_id'], $enrolledModuleIds, true);
+          }
+        ));
       }
     }
 
@@ -308,10 +321,11 @@ try {
         <?php if (!$courseModules): ?>
           <p class="schema-empty-state mb-0" role="status">No modules are available for this course yet.</p>
         <?php else: ?>
+          <h1 class="course-title mb-2"><?php echo coursePageEscape($course['course_name']); ?></h1>
           <?php foreach ($courseModules as $module): ?>
-            <h1 class="course-title mb-3">
+            <h2 class="h6 mb-1">
               <?php echo coursePageEscape($module['module_code'] . ' - ' . $module['module_name']); ?>
-            </h1>
+            </h2>
           <?php endforeach; ?>
         <?php endif; ?>
       </section>
@@ -339,6 +353,7 @@ try {
                   <thead>
                     <tr>
                       <th scope="col">Week Number</th>
+                      <th scope="col">Module</th>
                       <th scope="col">Material</th>
                     </tr>
                   </thead>
@@ -355,11 +370,13 @@ try {
                       ?>
                       <tr>
                         <td><?php echo coursePageEscape($material['week_number']); ?></td>
+                        <td><?php echo coursePageEscape($material['module_code']); ?></td>
                         <td>
                           <?php if ($validMaterialPath && is_file($materialFile)): ?>
-                            <a href="../<?php echo coursePageEscape($materialPath); ?>">
-                              <?php echo coursePageEscape($material['title']); ?>
-                            </a>
+                            <?php echo coursePageEscape($material['title']); ?> &ndash;
+                            <a href="download.php?type=material&amp;id=<?php echo (int) $material['material_id']; ?>"
+                               target="_blank" rel="noopener">View</a> |
+                            <a href="download.php?type=material&amp;id=<?php echo (int) $material['material_id']; ?>&amp;download=1">Download</a>
                           <?php else: ?>
                             <?php echo coursePageEscape($material['title']); ?>
                             <span class="text-muted">(file unavailable)</span>
@@ -413,7 +430,7 @@ try {
                         <?php if ($assignmentFilePath === ''): ?>
                           Not provided
                         <?php elseif ($validAssignmentPath && is_file($assignmentFile)): ?>
-                          <a href="../<?php echo coursePageEscape($assignmentFilePath); ?>">Download assignment file</a>
+                          <a href="download.php?type=assignment&amp;id=<?php echo (int) $assignment['assignment_id']; ?>">Download assignment file</a>
                         <?php else: ?>
                           <span class="text-muted">File unavailable</span>
                         <?php endif; ?>

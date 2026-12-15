@@ -33,7 +33,7 @@ $headerEscape = function ($value) {
       </a>
 
       <!-- Right side: Home, My Courses, bell, profile -->
-      <ul class="navbar-nav align-items-center ms-auto gap-1">
+      <ul class="navbar-nav align-items-center ml-auto">
         <li class="nav-item"><a class="nav-link px-3" aria-current="page" href="<?php echo $headerEscape($headerBasePath . 'index.php'); ?>">Home</a></li>
         <?php if ($userId !== false && in_array($userRole, ['admin', 'administrator', 'system administrator'], true)): ?>
           <li class="nav-item">

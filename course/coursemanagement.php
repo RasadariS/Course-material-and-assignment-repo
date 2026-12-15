@@ -305,6 +305,10 @@ try {
             isset($error->errorInfo[1]) &&
             (int) $error->errorInfo[1] === 1062) {
           $pageError = 'A course or module with that code already exists.';
+        } elseif ((string) $error->getCode() === '23000' &&
+            isset($error->errorInfo[1]) &&
+            (int) $error->errorInfo[1] === 1451) {
+          $pageError = 'This record is still referenced by enrollments, assignments or other data. Remove those first.';
         } else {
           throw $error;
         }

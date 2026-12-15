@@ -44,6 +44,15 @@ try {
       $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : 'update';
 
       if ($action === 'deactivate') {
+        $otherAdmins = $pdo->prepare(
+          'SELECT COUNT(*) FROM users
+           WHERE user_id <> ? AND status = \'active\'
+             AND LOWER(role) IN (\'admin\', \'administrator\', \'system administrator\')'
+        );
+        $otherAdmins->execute([$userId]);
+        if ((int) $otherAdmins->fetchColumn() < 1) {
+          $errorMessage = 'You are the only active administrator. Create another administrator account before deactivating this one.';
+        } else {
         $deactivateAccount = $pdo->prepare(
           'UPDATE users
            SET status = \'inactive\'
@@ -62,6 +71,7 @@ try {
           }
           header('Location: ../login.php?deactivated=1');
           exit;
+        }
         }
       } elseif ($action === 'update') {
         $fullName = is_string($_POST['full_name'] ?? null) ? trim($_POST['full_name']) : '';

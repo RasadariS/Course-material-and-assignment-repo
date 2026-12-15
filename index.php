@@ -25,7 +25,7 @@ session_start();
   <main>
     <!-- H1 Text Section Above the Image -->
     <div class="container-fluid px-4 py-4 text-center bg-white">
-      <h1 class="h3 fw-bold mb-0">
+      <h1 class="h3 font-weight-bold mb-0">
         Welcome...!!<br>
         Technical College Warakapola Virtual Learning Environment
       </h1>

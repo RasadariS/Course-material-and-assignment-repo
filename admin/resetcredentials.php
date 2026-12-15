@@ -19,7 +19,7 @@ function findResetAccount(PDO $pdo, string $token): ?array
     'SELECT u.user_id, u.email
      FROM password_reset_tokens t
      INNER JOIN users u ON u.user_id = t.user_id
-     WHERE t.token_hash = ? AND t.expires_at > CURRENT_TIMESTAMP
+     WHERE t.token_hash = ? AND t.expires_at > CURRENT_TIMESTAMP AND u.status = \'active\'
      LIMIT 1'
   );
   $lookup->execute([$tokenHash]);
@@ -111,11 +111,12 @@ try {
                FROM users u
                LEFT JOIN students s ON s.user_id = u.user_id
                LEFT JOIN instructors i ON i.user_id = u.user_id
-               WHERE (LOWER(u.role) = \'student\' AND s.registration_number = ?)
+               WHERE u.status = \'active\' AND (
+                     (LOWER(u.role) = \'student\' AND s.registration_number = ?)
                   OR (LOWER(u.role) = \'instructor\' AND i.user_id IS NOT NULL
                       AND (u.email = ? OR u.nic_number = ?))
                   OR (LOWER(u.role) NOT IN (\'student\', \'instructor\')
-                      AND (u.email = ? OR u.nic_number = ?))
+                      AND (u.email = ? OR u.nic_number = ?)))
                LIMIT 2'
             );
             $lookup->execute([$identifier, $identifier, $identifier, $identifier, $identifier]);
