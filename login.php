@@ -35,8 +35,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $errorMessage = 'Enter a valid user name and password.';
     } else {
       $identifier = trim($identifierInput);
-      if ($identifier === '' || strlen($identifier) > 150 || $password === '' || strlen($password) > 4096) {
+      if ($identifier === '' || strlen($identifier) > 150 || $password === '' || strlen($password) > 72) {
         $errorMessage = 'Enter a valid user name and password.';
+      } elseif (($_SESSION['login_locked_until'] ?? 0) > time()) {
+        $errorMessage = 'Too many failed attempts. Wait a minute and try again.';
       } else {
         try {
           $pdo = require __DIR__ . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'database.php';
@@ -56,7 +58,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $lookup->execute([$identifier, $identifier, $identifier]);
           $matches = $lookup->fetchAll();
 
-          if (count($matches) === 1 && password_verify($password, $matches[0]['password_hash'])) {
+          // Always run one password_verify() so response time does not reveal whether the account exists.
+          $storedHash = count($matches) === 1 ? $matches[0]['password_hash'] : null;
+          $hashToCheck = is_string($storedHash) && $storedHash !== ''
+            ? $storedHash
+            : '$2y$10$usesomesillystringforsaltuQ8nR9m0x2yqJ1Zk3sVf6bX7cWdY5eOa';
+          $passwordOk = password_verify($password, $hashToCheck)
+            && is_string($storedHash) && $storedHash !== '';
+
+          if ($passwordOk) {
+            if (password_needs_rehash($storedHash, PASSWORD_DEFAULT)) {
+              $rehash = $pdo->prepare('UPDATE users SET password_hash = ? WHERE user_id = ?');
+              $rehash->execute([password_hash($password, PASSWORD_DEFAULT), $matches[0]['user_id']]);
+            }
             if (!session_regenerate_id(true)) {
               throw new RuntimeException('The login session could not be secured. Please try again.');
             }
@@ -71,6 +85,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
           if (count($matches) > 1) {
             error_log('Login rejected because the submitted identifier matches multiple user records.');
+          }
+          $_SESSION['login_failures'] = (int) ($_SESSION['login_failures'] ?? 0) + 1;
+          if ($_SESSION['login_failures'] >= 5) {
+            $_SESSION['login_failures'] = 0;
+            $_SESSION['login_locked_until'] = time() + 60;
           }
           $errorMessage = 'Invalid user name or password.';
         } catch (RuntimeException $exception) {
