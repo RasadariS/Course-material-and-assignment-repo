@@ -122,6 +122,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $roleName = 'Instructor';
           $photoDirectoryName = 'instructors';
         } else {
+          if ($account['employee_code'] === '' || strlen($account['employee_code']) > 50) {
+            throw new RuntimeException('Employee code is required and must be 50 characters or fewer.');
+          }
           $roleName = 'Admin';
           $photoDirectoryName = 'admins';
         }
@@ -144,6 +147,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $duplicateEmployeeCode->execute([$account['employee_code']]);
           if ($duplicateEmployeeCode->fetch()) {
             throw new RuntimeException('That employee code is already assigned to an instructor.');
+          }
+        }
+        if ($account['role'] === 'admin' || $account['role'] === 'instructor') {
+          // Employee codes are the login name for both roles, so they must be unique across both tables.
+          $duplicateCode = $pdo->prepare(
+            'SELECT 1 FROM instructors WHERE employee_code = ?
+             UNION SELECT 1 FROM system_administrators WHERE employee_code = ? LIMIT 1'
+          );
+          $duplicateCode->execute([$account['employee_code'], $account['employee_code']]);
+          if ($duplicateCode->fetch()) {
+            throw new RuntimeException('That employee code is already in use.');
           }
         }
 
@@ -237,11 +251,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
           } else {
             $insertProfile = $pdo->prepare(
-              'INSERT INTO system_administrators (user_id, access_level, profile_photo)
-               VALUES (?, ?, ?)'
+              'INSERT INTO system_administrators (user_id, employee_code, access_level, profile_photo)
+               VALUES (?, ?, ?, ?)'
             );
             $insertProfile->execute([
               $userId,
+              $account['employee_code'],
               'System Administrator',
               $profilePhotoPath,
             ]);
@@ -359,6 +374,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               <label for="semesterEnrolled">Semester Enrolled</label>
               <input class="form-control" id="semesterEnrolled" name="semester_enrolled" type="number" min="1" max="4"
                      value="<?php echo signupEscapeHtml($account['semester_enrolled']); ?>">
+            </div>
+          </div>
+        </section>
+
+        <section id="adminFields" hidden aria-labelledby="adminDetailsTitle">
+          <h2 class="form-section-title mb-3" id="adminDetailsTitle">Administrator Details</h2>
+          <div class="form-row">
+            <div class="form-group col-md-6">
+              <label for="adminEmployeeCode">Employee Code</label>
+              <input class="form-control" id="adminEmployeeCode" name="employee_code" type="text" maxlength="50"
+                     value="<?php echo signupEscapeHtml($account['employee_code']); ?>">
             </div>
           </div>
         </section>

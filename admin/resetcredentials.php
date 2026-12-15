@@ -90,11 +90,11 @@ try {
     } else {
       $identifierInput = $_POST['identifier'] ?? '';
       if (!is_string($identifierInput)) {
-        $errorMessage = 'Enter a valid user name, email, or NIC.';
+        $errorMessage = 'Enter a valid registration number or employee code.';
       } else {
         $identifier = trim($identifierInput);
         if ($identifier === '' || strlen($identifier) > 150) {
-          $errorMessage = 'Enter a valid user name, email, or NIC.';
+          $errorMessage = 'Enter a valid registration number or employee code.';
         } else {
           $fromEmail = getenv('PASSWORD_RESET_FROM_EMAIL');
           $baseUrl = getenv('APP_BASE_URL');
@@ -111,15 +111,15 @@ try {
                FROM users u
                LEFT JOIN students s ON s.user_id = u.user_id
                LEFT JOIN instructors i ON i.user_id = u.user_id
+               LEFT JOIN system_administrators a ON a.user_id = u.user_id
                WHERE u.status = \'active\' AND (
                      (LOWER(u.role) = \'student\' AND s.registration_number = ?)
-                  OR (LOWER(u.role) = \'instructor\' AND i.user_id IS NOT NULL
-                      AND (u.email = ? OR u.nic_number = ?))
-                  OR (LOWER(u.role) NOT IN (\'student\', \'instructor\')
-                      AND (u.email = ? OR u.nic_number = ?)))
+                  OR (LOWER(u.role) = \'instructor\' AND i.employee_code = ?)
+                  OR (LOWER(u.role) IN (\'admin\', \'administrator\', \'system administrator\')
+                      AND a.employee_code = ?))
                LIMIT 2'
             );
-            $lookup->execute([$identifier, $identifier, $identifier, $identifier, $identifier]);
+            $lookup->execute([$identifier, $identifier, $identifier]);
             $accounts = $lookup->fetchAll();
 
             if (count($accounts) === 1) {
@@ -218,13 +218,13 @@ try {
       </form>
     <?php else: ?>
       <p class="text-muted">
-        Students: enter your registration number. Instructors and administrators: enter your email or NIC.
+        Students: enter your registration number. Instructors and administrators: enter your employee code.
         A reset link will be sent to the email address saved with your account.
       </p>
       <form action="resetcredentials.php" method="post">
         <input type="hidden" name="csrf_token" value="<?php echo resetCredentialsEscape($_SESSION['password_reset_csrf']); ?>">
         <div class="form-group">
-          <label for="identifier">User Name, Email, or NIC</label>
+          <label for="identifier">User Name (Registration Number or Employee Code)</label>
           <input class="form-control" id="identifier" name="identifier" type="text" maxlength="150"
                  value="<?php echo resetCredentialsEscape($identifier); ?>" autocomplete="username" required>
         </div>

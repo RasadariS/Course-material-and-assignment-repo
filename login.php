@@ -44,9 +44,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'SELECT u.user_id, u.full_name, u.password_hash, u.role, u.status
              FROM users u
              LEFT JOIN students s ON s.user_id = u.user_id
-             WHERE ((LOWER(u.role) = \'student\' AND s.registration_number = ?)
-                OR (LOWER(u.role) <> \'student\' AND (u.email = ? OR u.nic_number = ?)))
-               AND u.status = \'active\'
+             LEFT JOIN instructors i ON i.user_id = u.user_id
+             LEFT JOIN system_administrators a ON a.user_id = u.user_id
+             WHERE u.status = \'active\' AND (
+                   (LOWER(u.role) = \'student\' AND s.registration_number = ?)
+                OR (LOWER(u.role) = \'instructor\' AND i.employee_code = ?)
+                OR (LOWER(u.role) IN (\'admin\', \'administrator\', \'system administrator\')
+                    AND a.employee_code = ?))
              LIMIT 2'
           );
           $lookup->execute([$identifier, $identifier, $identifier]);
@@ -115,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <button class="clear-field" type="button" aria-label="Clear user name" data-clear="loginName">&times;</button>
         </div>
         <p class="field-help" id="loginNameHelp">
-          Students: enter your registration number. Instructors and administrators: enter your email or NIC.
+          Students: enter your registration number. Instructors and administrators: enter your employee code.
         </p>
       </div>
 

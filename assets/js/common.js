@@ -26,6 +26,12 @@
           document.getElementById('employeeCode'),
           document.getElementById('department')
         ]
+      },
+      admin: {
+        section: document.getElementById('adminFields'),
+        inputs: [
+          document.getElementById('adminEmployeeCode')
+        ]
       }
     };
 
