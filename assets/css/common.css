@@ -549,3 +549,22 @@ body.page-student-trackstudentactivity-php { min-height: 100vh; display: flex; f
       body.page-student-trackstudentactivity-php .filter-actions { align-items: stretch; margin-top: 0.5rem; }
       body.page-student-trackstudentactivity-php .filter-actions .btn { flex: 1; }
     }
+
+/* ---- Responsive navigation bar (layouts/header.php) ---- */
+.site-header .navbar-brand { padding: 0; }
+.site-header .navbar-toggler { border-color: rgba(0, 0, 0, 0.35); }
+.site-header .nav-link.active { font-weight: 700; border-bottom: 2px solid #4a6cf7; }
+.site-header .dropdown-menu { font-size: 0.85rem; border-radius: 0.3rem; }
+.site-header .dropdown-item.active,
+.site-header .dropdown-item:active { background-color: #4a6cf7; color: #fff; }
+.site-header .nav-link:focus-visible,
+.site-header .dropdown-item:focus-visible,
+.site-header .navbar-toggler:focus-visible { outline: 3px solid rgba(74, 108, 247, 0.35); outline-offset: 2px; }
+.site-header .btn-link.nav-link { text-decoration: none; }
+@media (max-width: 991.98px) {
+  .site-header .navbar-nav { padding: 0.5rem 0; }
+  .site-header .nav-link.active { border-bottom: 0; border-left: 3px solid #4a6cf7; }
+  .site-header .dropdown-menu { background: transparent; border: 0; padding: 0 0 0 1rem; }
+  .site-header .dropdown-item { color: #212529; }
+  .site-header .nav-item.mx-lg-2 { padding: 0.25rem 1rem; }
+}

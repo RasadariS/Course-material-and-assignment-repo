@@ -306,7 +306,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <link href="../assets/css/common.css" rel="stylesheet">
 </head>
 <body class="bg-light page-admin-signup-html">
-  <div id="header-placeholder"></div>
+  <?php
+  $headerBasePath = '../';
+  require dirname(__DIR__) . DIRECTORY_SEPARATOR . 'layouts' . DIRECTORY_SEPARATOR . 'header.php';
+  ?>
 
   <main class="container py-4">
     <h1 class="h3 font-weight-bold mb-4">Create an Account</h1>
@@ -434,7 +437,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </form>
   </main>
 
-  <div id="footer-placeholder"></div>
+  <?php require dirname(__DIR__) . DIRECTORY_SEPARATOR . 'layouts' . DIRECTORY_SEPARATOR . 'footer.php'; ?>
 
   <script src="../assets/js/common.js" data-page="admin/signup.php"></script>
 </body>
