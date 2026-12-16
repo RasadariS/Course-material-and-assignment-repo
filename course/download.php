@@ -96,14 +96,15 @@ try {
         ? ($forceDownload ? 'material_download' : 'material_view')
         : 'assignment_download';
       $log = $pdo->prepare(
-        'INSERT INTO activity_logs (user_id, material_id, assignment_id, action_type)
-         VALUES (?, ?, ?, ?)'
+        'INSERT INTO activity_logs (user_id, material_id, assignment_id, action_type, ip_address)
+         VALUES (?, ?, ?, ?, ?)'
       );
       $log->execute([
         $userId,
         $type === 'material' ? $id : null,
         $type === 'assignment' ? $id : null,
         $actionType,
+        substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45) ?: null,
       ]);
     } catch (PDOException $error) {
       error_log('Activity log error: ' . $error->getMessage());

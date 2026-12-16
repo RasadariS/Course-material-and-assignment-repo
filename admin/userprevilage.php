@@ -1,5 +1,14 @@
 <?php
+declare(strict_types=1);
+
 session_start();
+
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
+function privilegeEscape($value): string
+{
+  return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
 
 $userId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $userRole = strtolower((string) ($_SESSION['role'] ?? ''));
@@ -13,6 +22,58 @@ if (!in_array($userRole, ['admin', 'administrator', 'system administrator'], tru
   http_response_code(403);
   exit('This page is available to administrators only.');
 }
+
+if (empty($_SESSION['form_access_csrf'])) {
+  $_SESSION['form_access_csrf'] = bin2hex(random_bytes(32));
+}
+
+/* Save one tick (called by the page's JavaScript). */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  header('Content-Type: application/json; charset=UTF-8');
+
+  $reply = function (int $status, array $body): void {
+    http_response_code($status);
+    echo json_encode($body);
+    exit;
+  };
+
+  $token = $_POST['csrf_token'] ?? '';
+  if (!is_string($token) || !hash_equals($_SESSION['form_access_csrf'], $token)) {
+    $reply(400, ['ok' => false, 'error' => 'Your session expired. Reload the page and try again.']);
+  }
+
+  $formKey = is_string($_POST['form_key'] ?? null) ? $_POST['form_key'] : '';
+  $role = is_string($_POST['role'] ?? null) ? $_POST['role'] : '';
+  $allowedValue = $_POST['allowed'] ?? '';
+  if (!in_array($allowedValue, ['0', '1'], true)) {
+    $reply(400, ['ok' => false, 'error' => 'Invalid selection.']);
+  }
+
+  try {
+    $pdo = require dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'database.php';
+    formAccessEnsureTable($pdo);
+    formAccessSave($pdo, $formKey, $role, $allowedValue === '1', $userId);
+    $reply(200, ['ok' => true]);
+  } catch (InvalidArgumentException $error) {
+    $reply(400, ['ok' => false, 'error' => $error->getMessage()]);
+  } catch (PDOException $error) {
+    error_log('Form access save error: ' . $error->getMessage());
+    $reply(500, ['ok' => false, 'error' => 'The change could not be saved. Check the database and PHP error log.']);
+  }
+}
+
+$loadError = '';
+try {
+  $pdo = require dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'database.php';
+  formAccessEnsureTable($pdo);
+  $matrix = formAccessMatrix($pdo, true);
+} catch (PDOException $error) {
+  error_log('Form access load error: ' . $error->getMessage());
+  $matrix = formAccessDefaults();
+  $loadError = 'The saved permissions could not be loaded, so the built-in defaults are shown. Changes cannot be saved until the database is fixed.';
+}
+
+$roleHeadings = ['student' => 'Student', 'instructor' => 'Instructor', 'admin' => 'Administrator'];
 ?>
 <!doctype html>
 <html lang="en">
@@ -34,14 +95,14 @@ if (!in_array($userRole, ['admin', 'administrator', 'system administrator'], tru
     <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
       <div>
         <h1 class="page-title mb-1">Form Access by Role</h1>
-        <p class="text-muted mb-0">Choose which roles can access each form.</p>
+        <p class="text-muted mb-0">Tick a box to give that role access to the form. Each change is saved to the database immediately.</p>
       </div>
       <span class="badge badge-primary">Admin only</span>
     </div>
 
-    <!-- <div class="alert alert-info" role="note">
-      These selections are saved in this browser only. The server must enforce actual role access.
-    </div> -->
+    <?php if ($loadError !== ''): ?>
+      <div class="alert alert-danger" role="alert"><?php echo privilegeEscape($loadError); ?></div>
+    <?php endif; ?>
     <div class="alert d-none" id="pageStatus" role="status" aria-live="polite"></div>
 
     <section class="card shadow-sm" aria-labelledby="formAccessHeading">
@@ -49,109 +110,95 @@ if (!in_array($userRole, ['admin', 'administrator', 'system administrator'], tru
         <h2 class="h5 mb-0" id="formAccessHeading">HTML Forms</h2>
       </div>
       <div class="table-responsive">
-        <table class="table table-hover form-access-table mb-0">
+        <table class="table table-hover form-access-table mb-0"
+               data-csrf="<?php echo privilegeEscape($_SESSION['form_access_csrf']); ?>">
           <thead class="thead-light">
             <tr>
               <th class="form-access-name" scope="col">HTML Form</th>
-              <th scope="col">Student</th>
-              <th scope="col">Instructor</th>
-              <th scope="col">Administrator</th>
+              <?php foreach ($roleHeadings as $heading): ?>
+                <th scope="col"><?php echo privilegeEscape($heading); ?></th>
+              <?php endforeach; ?>
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../login.php">Login</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="login" data-role="student" aria-label="Student access to Login" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="login" data-role="instructor" aria-label="Instructor access to Login" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="login" data-role="admin" aria-label="Administrator access to Login" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="signup.php">Create account</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="signup" data-role="student" aria-label="Student access to Create account" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="signup" data-role="instructor" aria-label="Instructor access to Create account" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="signup" data-role="admin" aria-label="Administrator access to Create account" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="resetcredentials.php">Request password reset</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="reset-password" data-role="student" aria-label="Student access to Request password reset" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="reset-password" data-role="instructor" aria-label="Instructor access to Request password reset" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="reset-password" data-role="admin" aria-label="Administrator access to Request password reset" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="studentprofile.php">Student profile</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-profile" data-role="student" aria-label="Student access to Student profile"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-profile" data-role="instructor" aria-label="Instructor access to Student profile"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-profile" data-role="admin" aria-label="Administrator access to Student profile" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="instructorprofile.php">Instructor profile</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="instructor-profile" data-role="student" aria-label="Student access to Instructor profile"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="instructor-profile" data-role="instructor" aria-label="Instructor access to Instructor profile"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="instructor-profile" data-role="admin" aria-label="Administrator access to Instructor profile" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../course/coursemanagement.php#courseForm">Course</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="course" data-role="student" aria-label="Student access to Course"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="course" data-role="instructor" aria-label="Instructor access to Course"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="course" data-role="admin" aria-label="Administrator access to Course" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../course/coursemanagement.php#semesterForm">Semester</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="semester" data-role="student" aria-label="Student access to Semester"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="semester" data-role="instructor" aria-label="Instructor access to Semester"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="semester" data-role="admin" aria-label="Administrator access to Semester" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../course/coursemanagement.php#moduleForm">Module</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="module" data-role="student" aria-label="Student access to Module"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="module" data-role="instructor" aria-label="Instructor access to Module"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="module" data-role="admin" aria-label="Administrator access to Module" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../course/courseupload.php#materialForm">Upload course material</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="material-upload" data-role="student" aria-label="Student access to Upload course material"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="material-upload" data-role="instructor" aria-label="Instructor access to Upload course material" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="material-upload" data-role="admin" aria-label="Administrator access to Upload course material"></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../course/courseupload.php#assignmentForm">Create assignment</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="assignment-create" data-role="student" aria-label="Student access to Create assignment"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="assignment-create" data-role="instructor" aria-label="Instructor access to Create assignment" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="assignment-create" data-role="admin" aria-label="Administrator access to Create assignment"></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../course/course.php#submissionTitle">Submit assignment</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="assignment-submit" data-role="student" aria-label="Student access to Submit assignment" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="assignment-submit" data-role="instructor" aria-label="Instructor access to Submit assignment"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="assignment-submit" data-role="admin" aria-label="Administrator access to Submit assignment"></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../student/studentenrolement.php">Student module enrollment</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-module-enrollment" data-role="student" aria-label="Student access to Student module enrollment"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-module-enrollment" data-role="instructor" aria-label="Instructor access to Student module enrollment"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-module-enrollment" data-role="admin" aria-label="Administrator access to Student module enrollment" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../instructor/instructorenrolement.php">Instructor module assignment</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="instructor-module-assignment" data-role="student" aria-label="Student access to Instructor module assignment"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="instructor-module-assignment" data-role="instructor" aria-label="Instructor access to Instructor module assignment"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="instructor-module-assignment" data-role="admin" aria-label="Administrator access to Instructor module assignment" checked></td>
-            </tr>
-            <tr>
-              <th class="form-access-name" scope="row"><a href="../instructor/studentinteraction.php">Student interaction report</a></th>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-interaction-report" data-role="student" aria-label="Student access to Student interaction report"></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-interaction-report" data-role="instructor" aria-label="Instructor access to Student interaction report" checked></td>
-              <td><input class="form-access-checkbox" type="checkbox" data-form="student-interaction-report" data-role="admin" aria-label="Administrator access to Student interaction report" checked></td>
-            </tr>
+            <?php foreach (formAccessForms() as $formKey => $form): ?>
+              <tr>
+                <th class="form-access-name" scope="row">
+                  <a href="<?php echo privilegeEscape($form['link']); ?>"><?php echo privilegeEscape($form['label']); ?></a>
+                </th>
+                <?php foreach ($roleHeadings as $role => $heading): ?>
+                  <?php $locked = formAccessLocked($formKey, $role); ?>
+                  <td>
+                    <input class="form-access-checkbox" type="checkbox"
+                           data-form="<?php echo privilegeEscape($formKey); ?>"
+                           data-role="<?php echo privilegeEscape($role); ?>"
+                           aria-label="<?php echo privilegeEscape($heading . ' access to ' . $form['label']); ?>"
+                           <?php echo !empty($matrix[$formKey][$role]) || $locked ? 'checked' : ''; ?>
+                           <?php echo $locked ? 'disabled title="Administrators always keep this access"' : ''; ?>>
+                  </td>
+                <?php endforeach; ?>
+              </tr>
+            <?php endforeach; ?>
           </tbody>
         </table>
       </div>
+      <div class="card-footer bg-white small text-muted">
+        Administrators always keep Login and Password reset so they cannot lock themselves out.
+        A role can only use a form that matches its own data (for example, an instructor needs an instructor profile to upload materials).
+      </div>
     </section>
-
   </main>
 
   <?php require dirname(__DIR__) . DIRECTORY_SEPARATOR . 'layouts' . DIRECTORY_SEPARATOR . 'footer.php'; ?>
 
-  <script src="../assets/js/common.js" data-page="admin/userprevilage.php"></script>
+  <script>
+    (function () {
+      var table = document.querySelector('.form-access-table');
+      var status = document.getElementById('pageStatus');
+      var footerYear = document.getElementById('footerYear');
+      if (footerYear) footerYear.textContent = new Date().getFullYear();
+
+      function show(message, type) {
+        status.textContent = message;
+        status.className = 'alert alert-' + type;
+      }
+
+      document.querySelectorAll('.form-access-checkbox').forEach(function (checkbox) {
+        checkbox.addEventListener('change', function () {
+          var allowed = checkbox.checked;
+          var label = checkbox.getAttribute('aria-label');
+          checkbox.disabled = true;
+
+          var body = new URLSearchParams();
+          body.set('csrf_token', table.getAttribute('data-csrf'));
+          body.set('form_key', checkbox.getAttribute('data-form'));
+          body.set('role', checkbox.getAttribute('data-role'));
+          body.set('allowed', allowed ? '1' : '0');
+
+          fetch('userprevilage.php', {
+            method: 'POST',
+            headers: { 'Accept': 'application/json' },
+            credentials: 'same-origin',
+            body: body
+          })
+            .then(function (response) {
+              return response.json().then(function (data) {
+                if (!response.ok || !data.ok) throw new Error(data.error || 'The change could not be saved.');
+              });
+            })
+            .then(function () {
+              show('Saved: ' + label + (allowed ? ' granted.' : ' removed.'), 'success');
+            })
+            .catch(function (error) {
+              checkbox.checked = !allowed;
+              show(error.message || 'The change could not be saved.', 'danger');
+            })
+            .then(function () {
+              checkbox.disabled = false;
+            });
+        });
+      });
+    }());
+  </script>
 </body>
 </html>

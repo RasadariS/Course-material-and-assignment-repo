@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function courseUploadEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -145,9 +147,10 @@ if ($userId === false) {
   exit;
 }
 
-if ($userRole !== 'instructor') {
-  http_response_code(403);
-  exit('This page is available to instructor accounts only.');
+$canMaterial = formAccessCan('material-upload', $userRole);
+$canAssignment = formAccessCan('assignment-create', $userRole);
+if (!$canMaterial && !$canAssignment) {
+  formAccessDeny();
 }
 
 if (empty($_SESSION['course_material_upload_csrf'])) {
@@ -207,6 +210,12 @@ try {
 
   if ($_SERVER['REQUEST_METHOD'] === 'POST' && $instructorId !== null) {
     $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+    $materialActions = ['upload_material', 'update_material', 'delete_material'];
+    $assignmentActions = ['create_assignment', 'update_assignment', 'delete_assignment'];
+    if ((in_array($action, $materialActions, true) && !$canMaterial) ||
+        (in_array($action, $assignmentActions, true) && !$canAssignment)) {
+      $action = 'forbidden_action';
+    }
 
     if ($action === 'create_assignment') {
       $submittedToken = $_POST['csrf_token'] ?? '';
@@ -606,7 +615,9 @@ try {
         }
       }
     } elseif ($action !== 'upload_material') {
-      $errorMessage = 'Choose a valid form action and try again.';
+      $errorMessage = $action === 'forbidden_action'
+        ? 'You do not have access to that form. Ask an administrator to grant access.'
+        : 'Choose a valid form action and try again.';
     } else {
       $submittedToken = $_POST['csrf_token'] ?? '';
 
@@ -814,6 +825,7 @@ try {
     <?php endif; ?>
 
     <div class="row">
+      <?php if ($canMaterial): ?>
       <section class="col-md-6 panel-column" aria-labelledby="course-heading">
         <h2 class="panel-tab active" id="course-heading">Course Materials</h2>
         <form class="week-body" id="materialForm" method="post" enctype="multipart/form-data">
@@ -915,6 +927,9 @@ try {
         </section>
       </section>
 
+      <?php endif; ?>
+
+      <?php if ($canAssignment): ?>
       <section class="col-md-6 panel-column assignment-column" aria-labelledby="assignment-heading">
         <h2 class="panel-tab" id="assignment-heading">
           <?php echo $editingAssignmentId > 0 ? 'Edit Assignment' : 'Create Assignment'; ?>
@@ -1037,6 +1052,7 @@ try {
           </section>
         </div>
       </section>
+      <?php endif; ?>
     </div>
   </main>
 

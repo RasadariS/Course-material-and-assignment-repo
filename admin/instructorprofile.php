@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function instructorEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -31,9 +33,9 @@ $errorMessage = '';
 $successMessage = '';
 $profile = null;
 $instructors = [];
-if (!$isInstructor && !$isAdministrator) {
+if (!formAccessCan('instructor-profile', $userRole)) {
   http_response_code(403);
-  $errorMessage = 'This page is available to instructors and administrators only.';
+  $errorMessage = 'You do not have access to this page. Ask an administrator to grant access.';
 } else {
   if (empty($_SESSION['instructor_profile_csrf'])) {
     $_SESSION['instructor_profile_csrf'] = bin2hex(random_bytes(32));

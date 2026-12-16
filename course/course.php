@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function coursePageEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -14,7 +16,8 @@ if ($userId === false) {
   header('Location: ../login.php');
   exit;
 }
-if ($userRole === 'student' && empty($_SESSION['course_submission_csrf'])) {
+$canSubmitAssignment = $userRole === 'student' && formAccessCan('assignment-submit', $userRole);
+if ($canSubmitAssignment && empty($_SESSION['course_submission_csrf'])) {
   $_SESSION['course_submission_csrf'] = bin2hex(random_bytes(32));
 }
 
@@ -28,11 +31,11 @@ $submissionsByAssignment = [];
 $errorMessage = '';
 $successMessage = '';
 
-if ($userRole === 'student' && $userId !== false && ($_GET['submitted'] ?? '') === '1') {
+if ($canSubmitAssignment && $userId !== false && ($_GET['submitted'] ?? '') === '1') {
   $successMessage = 'Your assignment was submitted successfully.';
-} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && ($userRole !== 'student' || $userId === false)) {
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && (!$canSubmitAssignment || $userId === false)) {
   http_response_code(403);
-  $errorMessage = 'Only students can submit assignments.';
+  $errorMessage = 'You do not have access to submit assignments.';
 }
 
 $courseIdInput = is_string($_GET['course_id'] ?? null) ? trim($_GET['course_id']) : '';
@@ -140,7 +143,7 @@ try {
       }
     }
 
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $userRole === 'student' &&
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canSubmitAssignment &&
         $studentId !== null && $errorMessage === '') {
       $submittedToken = $_POST['csrf_token'] ?? '';
       if (!is_string($submittedToken) ||
@@ -446,7 +449,7 @@ try {
                       <dd class="col-sm-8"><?php echo coursePageEscape($assignment['max_marks']); ?></dd>
                     </dl>
 
-                    <?php if ($userRole === 'student'): ?>
+                    <?php if ($canSubmitAssignment): ?>
                       <hr>
                       <?php if ($studentId !== null &&
                           in_array((int) $assignment['module_id'], $enrolledModuleIds, true)): ?>

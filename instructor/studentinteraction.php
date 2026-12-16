@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function studentInteractionEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -32,10 +34,10 @@ if ($userId === false) {
   exit;
 }
 
-if ($userRole !== 'instructor') {
-  http_response_code(403);
-  exit('This page is available to instructor accounts only.');
+if (!formAccessCan('student-interaction-report', $userRole)) {
+  formAccessDeny();
 }
+$seesAllModules = formAccessNormalizeRole($userRole) === 'admin';
 
 $interactions = [];
 $errorMessage = '';
@@ -57,6 +59,10 @@ try {
   );
   $instructorLookup->execute([$userId]);
   $instructorId = $instructorLookup->fetchColumn();
+  if ($seesAllModules) {
+    // Administrators see every module; instructors only their assigned modules.
+    $instructorId = 0;
+  }
 
   if ($instructorId === false) {
     http_response_code(404);
@@ -69,13 +75,12 @@ try {
        INNER JOIN students st ON st.user_id = u.user_id
        INNER JOIN course_materials cm ON cm.material_id = al.material_id
        INNER JOIN modules m ON m.module_id = cm.module_id
-       INNER JOIN instructor_modules im
-         ON im.module_id = m.module_id AND im.instructor_id = ?
+       ' . ($seesAllModules ? '' : 'INNER JOIN instructor_modules im ON im.module_id = m.module_id AND im.instructor_id = ?') . '
        INNER JOIN semesters s ON s.semester_id = m.semester_id
        INNER JOIN courses c ON c.course_id = s.course_id
        ORDER BY al.timestamp DESC'
     );
-    $activityLookup->execute([$instructorId]);
+    $activityLookup->execute($seesAllModules ? [] : [$instructorId]);
 
     foreach ($activityLookup->fetchAll() as $activity) {
       $actionType = strtolower(str_replace([' ', '-'], '_', $activity['action_type']));
@@ -115,13 +120,12 @@ try {
        INNER JOIN users u ON u.user_id = st.user_id
        INNER JOIN assignments a ON a.assignment_id = sub.assignment_id
        INNER JOIN modules m ON m.module_id = a.module_id
-       INNER JOIN instructor_modules im
-         ON im.module_id = m.module_id AND im.instructor_id = ?
+       ' . ($seesAllModules ? '' : 'INNER JOIN instructor_modules im ON im.module_id = m.module_id AND im.instructor_id = ?') . '
        INNER JOIN semesters s ON s.semester_id = m.semester_id
        INNER JOIN courses c ON c.course_id = s.course_id
        ORDER BY sub.submission_timestamp DESC'
     );
-    $submissionLookup->execute([$instructorId]);
+    $submissionLookup->execute($seesAllModules ? [] : [$instructorId]);
 
     foreach ($submissionLookup->fetchAll() as $submission) {
       $submittedTime = strtotime($submission['submission_timestamp']);

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function studentProfileEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -39,9 +41,9 @@ if (($_GET['updated'] ?? '') === '1') {
   $successMessage = 'Profile photo successfully deleted.';
 }
 
-if (!$isStudent && !$isAdministrator) {
+if (!formAccessCan('student-profile', $userRole)) {
   http_response_code(403);
-  $errorMessage = 'This page is available to students and administrators only.';
+  $errorMessage = 'You do not have access to this page. Ask an administrator to grant access.';
 } else {
   if (empty($_SESSION['student_profile_csrf'])) {
     $_SESSION['student_profile_csrf'] = bin2hex(random_bytes(32));

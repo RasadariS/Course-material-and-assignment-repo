@@ -1,6 +1,8 @@
 <?php
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function instructorEnrollmentEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -16,9 +18,8 @@ if ($userId === false) {
   exit;
 }
 
-if (!in_array($userRole, ['admin', 'administrator', 'system administrator'], true)) {
-  http_response_code(403);
-  exit('This page is available to administrators only.');
+if (!formAccessCan('instructor-module-assignment', $userRole)) {
+  formAccessDeny();
 }
 
 if (empty($_SESSION['instructor_enrollment_csrf'])) {

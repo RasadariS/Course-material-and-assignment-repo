@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function resetCredentialsEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -16,7 +18,7 @@ function findResetAccount(PDO $pdo, string $token): ?array
 
   $tokenHash = hash('sha256', $token);
   $lookup = $pdo->prepare(
-    'SELECT u.user_id, u.email
+    'SELECT u.user_id, u.email, u.role
      FROM password_reset_tokens t
      INNER JOIN users u ON u.user_id = t.user_id
      WHERE t.token_hash = ? AND t.expires_at > CURRENT_TIMESTAMP AND u.status = \'active\'
@@ -25,7 +27,11 @@ function findResetAccount(PDO $pdo, string $token): ?array
   $lookup->execute([$tokenHash]);
   $account = $lookup->fetch();
 
-  return $account ?: null;
+  if (!$account || !formAccessCan('reset-password', (string) $account['role'])) {
+    return null;
+  }
+
+  return $account;
 }
 
 if (empty($_SESSION['password_reset_csrf'])) {
@@ -126,7 +132,10 @@ try {
               $account = $accounts[0];
               $resetEmail = $account['reset_email'];
 
-              if (!is_string($resetEmail) || !filter_var($resetEmail, FILTER_VALIDATE_EMAIL)) {
+              if (!formAccessCan('reset-password', (string) $account['role'])) {
+                // Same reply as a normal request so nothing is revealed about the account.
+                error_log('Password reset is turned off for role ' . $account['role']);
+              } elseif (!is_string($resetEmail) || !filter_var($resetEmail, FILTER_VALIDATE_EMAIL)) {
                 error_log('No valid reset email is saved for user ID ' . $account['user_id']);
               } else {
                 $plainToken = bin2hex(random_bytes(32));

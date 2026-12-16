@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function studentProfileViewEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -29,9 +31,9 @@ if ($isAdministrator) {
   $profileUserId = $requestedProfileId === false ? null : $requestedProfileId;
 }
 
-if ($userRole !== 'student' && !$isAdministrator) {
+if (!formAccessCan('student-profile', $userRole)) {
   http_response_code(403);
-  $errorMessage = 'This page is available to students and administrators only.';
+  $errorMessage = 'You do not have access to this page. Ask an administrator to grant access.';
 } elseif ($isAdministrator && $profileUserId === null) {
   http_response_code(400);
   $errorMessage = 'Choose a student to view.';

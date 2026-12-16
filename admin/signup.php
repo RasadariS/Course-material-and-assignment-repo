@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function signupEscapeHtml($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -74,6 +76,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       if ($errorMessage === '') {
         if (!in_array($account['role'], ['student', 'instructor', 'admin'], true)) {
           throw new RuntimeException('Choose a valid account type.');
+        }
+        if (!formAccessCan('signup', $account['role'])) {
+          http_response_code(403);
+          throw new RuntimeException('Creating ' . $account['role'] . ' accounts is turned off. Contact an administrator.');
         }
         if ($account['role'] === 'admin' && !$isAdministrator) {
           http_response_code(403);

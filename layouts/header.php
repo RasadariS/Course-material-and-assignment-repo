@@ -3,6 +3,8 @@ if (session_status() === PHP_SESSION_NONE) {
   session_start();
 }
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 $headerBasePath = isset($headerBasePath) ? $headerBasePath : '../';
 $userId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $userRole = strtolower((string) ($_SESSION['role'] ?? ''));
@@ -19,6 +21,9 @@ if ($userId !== false) {
     $profilePath = $headerBasePath . 'admin/adminprofile.php';
   }
 }
+$headerCan = function ($key) use ($userId, $userRole) {
+  return $userId !== false && formAccessCan($key, $userRole);
+};
 $headerEscape = function ($value) {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
@@ -36,49 +41,36 @@ $headerEscape = function ($value) {
       <ul class="navbar-nav align-items-center ml-auto">
         <li class="nav-item"><a class="nav-link px-3" aria-current="page" href="<?php echo $headerEscape($headerBasePath . 'index.php'); ?>">Home</a></li>
         <?php if ($userId !== false && in_array($userRole, ['admin', 'administrator', 'system administrator'], true)): ?>
-          <li class="nav-item">
-            <a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'admin/signup.php'); ?>">
-              Create User
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'admin/userprevilage.php'); ?>">
-              User Privileges
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'admin/studentprofile.php'); ?>">
-              Student Profiles
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'admin/instructorprofile.php'); ?>">
-              Instructor Profiles
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'course/coursemanagement.php'); ?>">
-              Course Management
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'instructor/instructorenrolement.php'); ?>">
-              Instructor Module Assignment
-            </a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'student/studentenrolement.php'); ?>">
-              Student Module Enrollment
-            </a>
-          </li>
+          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'admin/signup.php'); ?>">Create User</a></li>
         <?php endif; ?>
-        <?php if ($userId !== false && $userRole === 'student'): ?>
+        <?php if ($userId !== false && in_array($userRole, ['admin', 'administrator', 'system administrator'], true)): ?>
+          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'admin/userprevilage.php'); ?>">User Privileges</a></li>
+        <?php endif; ?>
+        <?php if ($userRole !== 'student' && $headerCan('student-profile')): ?>
+          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'admin/studentprofile.php'); ?>">Student Profiles</a></li>
+        <?php endif; ?>
+        <?php if ($userRole !== 'instructor' && $headerCan('instructor-profile')): ?>
+          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'admin/instructorprofile.php'); ?>">Instructor Profiles</a></li>
+        <?php endif; ?>
+        <?php if ($headerCan('course') || $headerCan('semester') || $headerCan('module')): ?>
+          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'course/coursemanagement.php'); ?>">Course Management</a></li>
+        <?php endif; ?>
+        <?php if ($headerCan('instructor-module-assignment')): ?>
+          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'instructor/instructorenrolement.php'); ?>">Instructor Module Assignment</a></li>
+        <?php endif; ?>
+        <?php if ($headerCan('student-module-enrollment')): ?>
+          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'student/studentenrolement.php'); ?>">Student Module Enrollment</a></li>
+        <?php endif; ?>
+        <?php if ($userId !== false && in_array($userRole, ['student', 'instructor'], true)): ?>
           <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'course/mycourses.php'); ?>">My Courses</a></li>
+        <?php endif; ?>
+        <?php if ($headerCan('material-upload') || $headerCan('assignment-create')): ?>
+          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'course/courseupload.php'); ?>">Course Upload</a></li>
         <?php endif; ?>
         <?php if ($userId !== false && $userRole === 'instructor'): ?>
-          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'course/mycourses.php'); ?>">My Courses</a></li>
-          <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'course/courseupload.php'); ?>">Course Upload</a></li>
           <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'instructor/assignmentsubmissions.php'); ?>">Assignment Submissions</a></li>
+        <?php endif; ?>
+        <?php if ($headerCan('student-interaction-report')): ?>
           <li class="nav-item"><a class="nav-link px-3" href="<?php echo $headerEscape($headerBasePath . 'instructor/studentinteraction.php'); ?>">Student Interactions</a></li>
         <?php endif; ?>
         <?php if ($userId !== false && $userRole === 'student'): ?>

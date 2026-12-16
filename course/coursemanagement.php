@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function courseManagementEscape($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -22,9 +24,11 @@ if ($userId === false) {
   exit;
 }
 
-if (!in_array($userRole, ['admin', 'administrator', 'system administrator'], true)) {
-  http_response_code(403);
-  exit('This page is available to administrators only.');
+$canCourse = formAccessCan('course', $userRole);
+$canSemester = formAccessCan('semester', $userRole);
+$canModule = formAccessCan('module', $userRole);
+if (!$canCourse && !$canSemester && !$canModule) {
+  formAccessDeny();
 }
 
 if (empty($_SESSION['course_management_csrf'])) {
@@ -68,6 +72,14 @@ try {
       $pageError = 'Your form expired. Reload the page and try again.';
     } else {
       $action = courseManagementInput('action');
+      $actionAccess = [
+        'save_course' => $canCourse, 'delete_course' => $canCourse,
+        'save_semester' => $canSemester, 'delete_semester' => $canSemester,
+        'save_module' => $canModule, 'delete_module' => $canModule,
+      ];
+      if (isset($actionAccess[$action]) && !$actionAccess[$action]) {
+        $action = 'forbidden_action';
+      }
       $recordIdInput = courseManagementInput('record_id');
       $recordId = filter_var($recordIdInput, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
       if ($recordId === false && $recordIdInput !== '0') {
@@ -297,6 +309,8 @@ try {
               exit;
             }
           }
+        } elseif ($action === 'forbidden_action') {
+          $pageError = 'You do not have access to that form. Ask an administrator to grant access.';
         } else {
           $pageError = 'Choose a valid form action and try again.';
         }
@@ -408,6 +422,7 @@ try {
     <?php endif; ?>
 
     <div class="row">
+      <?php if ($canCourse): ?>
       <section class="col-lg-6 mb-3" aria-labelledby="coursesHeading">
         <div class="card management-section shadow-sm">
           <div class="card-header">
@@ -472,7 +487,9 @@ try {
           </div>
         </div>
       </section>
+      <?php endif; ?>
 
+      <?php if ($canSemester): ?>
       <section class="col-lg-6 mb-3" aria-labelledby="semestersHeading">
         <div class="card management-section shadow-sm">
           <div class="card-header">
@@ -540,7 +557,9 @@ try {
           </div>
         </div>
       </section>
+      <?php endif; ?>
 
+      <?php if ($canModule): ?>
       <section class="col-lg-6 mb-3" aria-labelledby="modulesHeading">
         <div class="card management-section shadow-sm">
           <div class="card-header">
@@ -610,6 +629,7 @@ try {
           </div>
         </div>
       </section>
+      <?php endif; ?>
     </div>
   </main>
 

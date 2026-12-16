@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 session_start();
 
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+
 function loginEscapeHtml($value): string
 {
   return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
@@ -65,6 +67,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             : '$2y$10$usesomesillystringforsaltuQ8nR9m0x2yqJ1Zk3sVf6bX7cWdY5eOa';
           $passwordOk = password_verify($password, $hashToCheck)
             && is_string($storedHash) && $storedHash !== '';
+
+          if ($passwordOk && !formAccessCan('login', (string) $matches[0]['role'])) {
+            throw new RuntimeException('Sign-in is turned off for this account type. Contact an administrator.');
+          }
 
           if ($passwordOk) {
             if (password_needs_rehash($storedHash, PASSWORD_DEFAULT)) {
