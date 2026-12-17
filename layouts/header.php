@@ -89,119 +89,140 @@ if ($userId !== false && $userRole === 'student') {
 }
 ?>
 <header class="site-header">
-  <nav class="navbar navbar-expand-lg navbar-light py-2" aria-label="Main">
-    <div class="container-fluid px-4">
+  <nav class="navbar lg:navbar-expand" aria-label="Main">
+    <div class="container-fluid">
 
-      <a class="navbar-brand d-flex align-items-center" href="<?php echo $headerEscape($headerBasePath . 'index.php'); ?>">
-        <img src="<?php echo $headerEscape($headerBasePath . 'assets/images/DTET logo.jpg'); ?>" alt="DTET home" height="50" class="d-inline-block align-text-top">
+      <a class="navbar-brand" href="<?php echo $headerEscape($headerBasePath . 'index.php'); ?>">
+        <img src="<?php echo $headerEscape($headerBasePath . 'assets/images/DTET logo.jpg'); ?>" alt="DTET home" height="50">
       </a>
 
-      <button class="navbar-toggler" type="button" aria-controls="mainNav" aria-expanded="false"
-              aria-label="Toggle navigation" data-nav-toggle>
-        <span class="navbar-toggler-icon"></span>
+      <button class="btn-icon navbar-toggler" type="button" data-bs-toggle="drawer" data-bs-target="#navbarDrawer"
+              aria-controls="navbarDrawer" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon" aria-hidden="true"></span>
       </button>
 
-      <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav align-items-lg-center ml-auto">
-          <li class="nav-item<?php echo $headerIsCurrent('index.php') ? ' active' : ''; ?>">
-            <a class="nav-link px-3<?php echo $headerIsCurrent('index.php') ? ' active' : ''; ?>"
-               href="<?php echo $headerEscape($headerBasePath . 'index.php'); ?>"
-               <?php echo $headerIsCurrent('index.php') ? 'aria-current="page"' : ''; ?>>Home</a>
-          </li>
+      <dialog class="drawer drawer-end" id="navbarDrawer" aria-labelledby="navbarDrawerLabel">
+        <div class="drawer-header">
+          <h5 class="drawer-title" id="navbarDrawerLabel">Menu</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="drawer" aria-label="Close"></button>
+        </div>
+        <div class="drawer-body">
+          <ul class="nav navbar-nav ms-auto">
+            <li class="nav-item">
+              <a class="nav-link<?php echo $headerIsCurrent('index.php') ? ' active' : ''; ?>"
+                 href="<?php echo $headerEscape($headerBasePath . 'index.php'); ?>"
+                 <?php echo $headerIsCurrent('index.php') ? 'aria-current="page"' : ''; ?>>Home</a>
+            </li>
 
-          <?php foreach ($headerMenu as $entry): ?>
-            <?php if ($entry[0] === 'link'): ?>
-              <?php $isCurrent = $headerIsCurrent($entry[2]); ?>
-              <li class="nav-item<?php echo $isCurrent ? ' active' : ''; ?>">
-                <a class="nav-link px-3<?php echo $isCurrent ? ' active' : ''; ?>"
-                   href="<?php echo $headerEscape($headerBasePath . $entry[2]); ?>"
-                   <?php echo $isCurrent ? 'aria-current="page"' : ''; ?>><?php echo $headerEscape($entry[1]); ?></a>
-              </li>
-            <?php else: ?>
-              <?php
-              $groupCurrent = false;
-              foreach ($entry[2] as $child) {
-                if ($headerIsCurrent($child[1])) {
-                  $groupCurrent = true;
+            <?php foreach ($headerMenu as $entry): ?>
+              <?php if ($entry[0] === 'link'): ?>
+                <?php $isCurrent = $headerIsCurrent($entry[2]); ?>
+                <li class="nav-item">
+                  <a class="nav-link<?php echo $isCurrent ? ' active' : ''; ?>"
+                     href="<?php echo $headerEscape($headerBasePath . $entry[2]); ?>"
+                     <?php echo $isCurrent ? 'aria-current="page"' : ''; ?>><?php echo $headerEscape($entry[1]); ?></a>
+                </li>
+              <?php else: ?>
+                <?php
+                $groupCurrent = false;
+                foreach ($entry[2] as $child) {
+                  if ($headerIsCurrent($child[1])) {
+                    $groupCurrent = true;
+                  }
                 }
-              }
-              ?>
-              <li class="nav-item dropdown<?php echo $groupCurrent ? ' active' : ''; ?>">
-                <a class="nav-link dropdown-toggle px-3<?php echo $groupCurrent ? ' active' : ''; ?>" href="#"
-                   role="button" aria-haspopup="true" aria-expanded="false" data-nav-dropdown><?php echo $headerEscape($entry[1]); ?></a>
-                <div class="dropdown-menu dropdown-menu-right">
-                  <?php foreach ($entry[2] as $child): ?>
-                    <?php $childCurrent = $headerIsCurrent($child[1]); ?>
-                    <a class="dropdown-item<?php echo $childCurrent ? ' active' : ''; ?>"
-                       href="<?php echo $headerEscape($headerBasePath . $child[1]); ?>"
-                       <?php echo $childCurrent ? 'aria-current="page"' : ''; ?>><?php echo $headerEscape($child[0]); ?></a>
-                  <?php endforeach; ?>
-                </div>
+                ?>
+                <li class="nav-item">
+                  <button class="nav-link<?php echo $groupCurrent ? ' active' : ''; ?>" type="button"
+                          data-bs-toggle="menu" aria-expanded="false"><?php echo $headerEscape($entry[1]); ?></button>
+                  <div class="menu">
+                    <?php foreach ($entry[2] as $child): ?>
+                      <?php $childCurrent = $headerIsCurrent($child[1]); ?>
+                      <a class="menu-item<?php echo $childCurrent ? ' active' : ''; ?>"
+                         href="<?php echo $headerEscape($headerBasePath . $child[1]); ?>"
+                         <?php echo $childCurrent ? 'aria-current="page"' : ''; ?>><?php echo $headerEscape($child[0]); ?></a>
+                    <?php endforeach; ?>
+                  </div>
+                </li>
+              <?php endif; ?>
+            <?php endforeach; ?>
+
+            <li class="nav-item nav-item-icon">
+              <img src="<?php echo $headerEscape($headerBasePath . 'assets/images/bell-fill.svg'); ?>" alt="Notifications" id="bellBtn"
+                   class="common-inline-layouts-header-html-1">
+            </li>
+
+            <li class="nav-item nav-item-icon">
+              <a class="user-box" href="<?php echo $headerEscape($profilePath); ?>" aria-label="<?php echo $userId !== false ? 'User profile' : 'Sign in'; ?>">
+                <img src="<?php echo $headerEscape($headerBasePath . 'assets/images/person-fill.svg'); ?>" alt="User profile" class="common-inline-layouts-header-html-2">
+              </a>
+            </li>
+
+            <?php if ($userId !== false): ?>
+              <li class="nav-item">
+                <form action="<?php echo $headerEscape($headerBasePath . 'logout.php'); ?>" method="post" class="mb-0">
+                  <input type="hidden" name="csrf_token" value="<?php echo $headerEscape($_SESSION['logout_csrf']); ?>">
+                  <button class="nav-link" type="submit">Logout</button>
+                </form>
               </li>
             <?php endif; ?>
-          <?php endforeach; ?>
-
-          <li class="nav-item mx-lg-2">
-            <img src="<?php echo $headerEscape($headerBasePath . 'assets/images/bell-fill.svg'); ?>" alt="Notifications" id="bellBtn"
-                 class="common-inline-layouts-header-html-1">
-          </li>
-
-          <li class="nav-item">
-            <a class="user-box" href="<?php echo $headerEscape($profilePath); ?>" aria-label="<?php echo $userId !== false ? 'User profile' : 'Sign in'; ?>">
-              <img src="<?php echo $headerEscape($headerBasePath . 'assets/images/person-fill.svg'); ?>" alt="User profile" class="common-inline-layouts-header-html-2">
-            </a>
-          </li>
-          <?php if ($userId !== false): ?>
-            <li class="nav-item">
-              <form action="<?php echo $headerEscape($headerBasePath . 'logout.php'); ?>" method="post" class="mb-0">
-                <input type="hidden" name="csrf_token" value="<?php echo $headerEscape($_SESSION['logout_csrf']); ?>">
-                <button class="nav-link btn btn-link px-3" type="submit">Logout</button>
-              </form>
-            </li>
-          <?php endif; ?>
-        </ul>
-      </div>
+          </ul>
+        </div>
+      </dialog>
 
     </div>
   </nav>
 </header>
 <script>
-  /* Menu behaviour without jQuery: hamburger toggle + dropdowns. */
+  /* Navbar behaviour (drawer + menus) without jQuery or the Bootstrap 6 alpha scripts. */
   (function () {
-    var nav = document.getElementById('mainNav');
-    var toggler = document.querySelector('[data-nav-toggle]');
-    if (!nav || !toggler || nav.getAttribute('data-ready')) return;
+    var nav = document.querySelector('.site-header .navbar');
+    if (!nav || nav.getAttribute('data-ready')) return;
     nav.setAttribute('data-ready', '1');
 
-    toggler.addEventListener('click', function () {
-      var open = nav.classList.toggle('show');
-      toggler.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
+    var drawer = nav.querySelector('dialog.drawer');
+    var toggler = nav.querySelector('[data-bs-toggle="drawer"]');
+    var wide = window.matchMedia('(min-width: 992px)');
 
-    var toggles = nav.querySelectorAll('[data-nav-dropdown]');
-    function setOpen(toggle, open) {
+    function openDrawer() {
+      if (typeof drawer.showModal === 'function') drawer.showModal(); else drawer.setAttribute('open', '');
+      toggler.setAttribute('aria-expanded', 'true');
+    }
+    function closeDrawer() {
+      if (typeof drawer.close === 'function') drawer.close(); else drawer.removeAttribute('open');
+      toggler.setAttribute('aria-expanded', 'false');
+    }
+    toggler.setAttribute('aria-expanded', 'false');
+    toggler.addEventListener('click', openDrawer);
+    nav.querySelectorAll('[data-bs-dismiss="drawer"]').forEach(function (button) {
+      button.addEventListener('click', closeDrawer);
+    });
+    drawer.addEventListener('click', function (event) {      /* click on the dimmed backdrop */
+      if (event.target === drawer) closeDrawer();
+    });
+    drawer.addEventListener('close', function () { toggler.setAttribute('aria-expanded', 'false'); });
+    wide.addEventListener('change', function () { if (wide.matches && drawer.open) closeDrawer(); });
+
+    var toggles = nav.querySelectorAll('[data-bs-toggle="menu"]');
+    function setMenu(toggle, open) {
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      toggle.parentNode.classList.toggle('show', open);
       toggle.nextElementSibling.classList.toggle('show', open);
     }
-    function closeAll(except) {
-      toggles.forEach(function (toggle) {
-        if (toggle !== except) setOpen(toggle, false);
-      });
+    function closeMenus(except) {
+      toggles.forEach(function (toggle) { if (toggle !== except) setMenu(toggle, false); });
     }
     toggles.forEach(function (toggle) {
       toggle.addEventListener('click', function (event) {
-        event.preventDefault();
+        event.stopPropagation();
         var open = toggle.getAttribute('aria-expanded') !== 'true';
-        closeAll(toggle);
-        setOpen(toggle, open);
+        closeMenus(toggle);
+        setMenu(toggle, open);
       });
     });
     document.addEventListener('click', function (event) {
-      if (!nav.contains(event.target)) closeAll(null);
+      if (!nav.contains(event.target) || !event.target.closest('.nav-item')) closeMenus(null);
     });
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') closeAll(null);
+      if (event.key === 'Escape') closeMenus(null);
     });
   }());
 </script>

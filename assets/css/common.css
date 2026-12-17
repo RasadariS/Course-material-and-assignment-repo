@@ -550,21 +550,63 @@ body.page-student-trackstudentactivity-php { min-height: 100vh; display: flex; f
       body.page-student-trackstudentactivity-php .filter-actions .btn { flex: 1; }
     }
 
-/* ---- Responsive navigation bar (layouts/header.php) ---- */
-.site-header .navbar-brand { padding: 0; }
-.site-header .navbar-toggler { border-color: rgba(0, 0, 0, 0.35); }
-.site-header .nav-link.active { font-weight: 700; border-bottom: 2px solid #4a6cf7; }
-.site-header .dropdown-menu { font-size: 0.85rem; border-radius: 0.3rem; }
-.site-header .dropdown-item.active,
-.site-header .dropdown-item:active { background-color: #4a6cf7; color: #fff; }
+/* ---- Navbar (layouts/header.php) ----
+   Structure follows the Bootstrap 6 docs (navbar + drawer + menu). Everything is scoped to
+   .site-header so the Bootstrap 4 styles used by the rest of the site are not affected. */
+.site-header .navbar { display: flex; flex-wrap: nowrap; align-items: center; padding: 0.5rem 0; position: relative; }
+.site-header .navbar > .container-fluid { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 1.5rem; }
+.site-header .navbar-brand { display: flex; align-items: center; margin: 0; padding: 0; }
+
+.site-header .navbar-toggler { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid rgba(0, 0, 0, 0.35); border-radius: 0.3rem; background: transparent; cursor: pointer; }
+.site-header .navbar-toggler-icon { display: block; width: 1.25rem; height: 1.25rem; background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath stroke='black' stroke-linecap='round' stroke-width='1.2' d='M1 3.5h14M1 8h14M1 12.5h14'/%3e%3c/svg%3e") center / 100% no-repeat; }
+.site-header .navbar-toggler:focus-visible,
 .site-header .nav-link:focus-visible,
-.site-header .dropdown-item:focus-visible,
-.site-header .navbar-toggler:focus-visible { outline: 3px solid rgba(74, 108, 247, 0.35); outline-offset: 2px; }
-.site-header .btn-link.nav-link { text-decoration: none; }
-@media (max-width: 991.98px) {
-  .site-header .navbar-nav { padding: 0.5rem 0; }
-  .site-header .nav-link.active { border-bottom: 0; border-left: 3px solid #4a6cf7; }
-  .site-header .dropdown-menu { background: transparent; border: 0; padding: 0 0 0 1rem; }
-  .site-header .dropdown-item { color: #212529; }
-  .site-header .nav-item.mx-lg-2 { padding: 0.25rem 1rem; }
+.site-header .menu-item:focus-visible,
+.site-header .btn-close:focus-visible { outline: 3px solid rgba(74, 108, 247, 0.35); outline-offset: 2px; }
+
+/* Drawer (small screens) */
+.site-header dialog.drawer { position: fixed; inset: 0 0 0 auto; width: min(20rem, 85vw); max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; color: #212529; box-shadow: -0.5rem 0 1.5rem rgba(0, 0, 0, 0.25); overflow-y: auto; transform: translateX(100%); transition: transform 0.3s ease, overlay 0.3s ease allow-discrete, display 0.3s ease allow-discrete; }
+.site-header dialog.drawer:not([open]) { display: none; } /* Bootstrap 4's reboot forces dialog { display: block } */
+.site-header dialog.drawer.drawer-start { inset: 0 auto 0 0; transform: translateX(-100%); box-shadow: 0.5rem 0 1.5rem rgba(0, 0, 0, 0.25); }
+.site-header dialog.drawer[open] { transform: translateX(0); }
+@starting-style {
+  .site-header dialog.drawer[open] { transform: translateX(100%); }
+  .site-header dialog.drawer.drawer-start[open] { transform: translateX(-100%); }
+}
+.site-header dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.5); }
+@media (prefers-reduced-motion: reduce) { .site-header dialog.drawer { transition: none; } }
+.site-header .drawer-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem; border-bottom: 1px solid #dee2e6; }
+.site-header .drawer-title { margin: 0; font-size: 1.1rem; }
+.site-header .btn-close { width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath stroke='black' stroke-linecap='round' stroke-width='1.5' d='M3 3l10 10M13 3L3 13'/%3e%3c/svg%3e") center / 1rem no-repeat transparent; opacity: 0.6; cursor: pointer; }
+.site-header .btn-close:hover { opacity: 1; }
+.site-header .drawer-body { padding: 1rem; }
+
+/* Nav list and links */
+.site-header .navbar-nav { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.site-header .nav-item { position: relative; }
+.site-header .nav-link { display: block; width: 100%; padding: 0.5rem 0.75rem; border: 0; border-left: 3px solid transparent; border-radius: 0; background: none; color: #212529; font: inherit; font-size: 0.85rem; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
+.site-header .nav-link:hover { color: #000; background: rgba(0, 0, 0, 0.05); }
+.site-header .nav-link.active { font-weight: 700; border-left-color: #4a6cf7; }
+.site-header [data-bs-toggle="menu"]::after { content: ""; display: inline-block; margin-left: 0.45rem; vertical-align: 0.15em; border-top: 0.3em solid; border-right: 0.3em solid transparent; border-left: 0.3em solid transparent; }
+.site-header .nav-item-icon { display: flex; align-items: center; padding: 0.25rem 0.75rem; }
+
+/* Menu (dropdown) */
+.site-header .menu { display: none; margin: 0.25rem 0 0.25rem 0.75rem; padding: 0.25rem 0; background: #fff; border-left: 2px solid #dee2e6; }
+.site-header .menu.show { display: block; }
+.site-header .menu-item { display: block; padding: 0.4rem 1rem; color: #212529; font-size: 0.9rem; text-decoration: none; }
+.site-header .menu-item:hover { background: #f1f3f5; color: #000; }
+.site-header .menu-item.active { background: #4a6cf7; color: #fff; }
+.site-header .menu-divider { margin: 0.25rem 0; border: 0; border-top: 1px solid #dee2e6; }
+
+/* Expanded navbar (large screens): the drawer becomes an inline row, like .lg:navbar-expand in the docs */
+@media (min-width: 992px) {
+  .site-header .lg\:navbar-expand .navbar-toggler { display: none !important; }
+  .site-header .lg\:navbar-expand dialog.drawer { position: static !important; display: flex !important; flex-grow: 1; width: auto; max-width: none; height: auto; margin: 0; overflow: visible; visibility: visible !important; background: transparent; box-shadow: none !important; border: 0; transform: none !important; transition: none; }
+  .site-header .lg\:navbar-expand .drawer-header { display: none; }
+  .site-header .lg\:navbar-expand .drawer-body { display: flex; flex-grow: 1; align-items: center; padding: 0; }
+  .site-header .lg\:navbar-expand .navbar-nav { flex-direction: row; align-items: center; margin-left: auto; }
+  .site-header .lg\:navbar-expand .nav-link { width: auto; border-left: 0; border-bottom: 2px solid transparent; padding: 0.5rem 0.75rem; }
+  .site-header .lg\:navbar-expand .nav-link.active { border-bottom-color: #4a6cf7; }
+  .site-header .lg\:navbar-expand .nav-item-icon { padding: 0.25rem 0.5rem; }
+  .site-header .lg\:navbar-expand .menu { position: absolute; top: 100%; right: 0; z-index: 1050; min-width: 15rem; margin: 0.25rem 0 0; padding: 0.25rem 0; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 0.4rem; box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15); }
 }
