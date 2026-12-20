@@ -116,28 +116,28 @@ if (!in_array($userRole, ['student', 'instructor'], true)) {
           : 'You are not enrolled in any modules yet.'; ?>
       </p>
     <?php else: ?>
-      <div class="course-row" aria-label="My courses">
-        <?php foreach ($courses as $courseId => $course): ?>
-          <div class="col">
-            <a href="course.php?course_id=<?php echo (int) $courseId; ?>" class="card border-success mb-3 course-card">
-              <img src="../assets/images/hat.jpg" class="card-img-top" alt="">
-              <div class="card-body">
-                <h2 class="card-title"><?php echo myCoursesEscape($course['course_name']); ?></h2>
-                <p class="course-code"><?php echo myCoursesEscape($course['course_code']); ?></p>
-                <ul class="list-unstyled mb-0">
-                  <?php foreach ($course['modules'] as $module): ?>
-                    <li>
-                      Semester <?php echo myCoursesEscape($module['semester_number']); ?>:
-                      <?php echo myCoursesEscape($module['module_code']); ?> -
-                      <?php echo myCoursesEscape($module['module_name']); ?>
-                    </li>
-                  <?php endforeach; ?>
-                </ul>
-              </div>
-            </a>
+      <?php foreach ($courses as $courseId => $course): ?>
+        <section class="course-group" aria-labelledby="course-<?php echo (int) $courseId; ?>">
+          <h2 class="course-heading" id="course-<?php echo (int) $courseId; ?>">
+            <?php echo myCoursesEscape($course['course_name']); ?>
+            <span class="course-heading-code"><?php echo myCoursesEscape($course['course_code']); ?></span>
+          </h2>
+
+          <div class="course-row">
+            <?php foreach ($course['modules'] as $module): ?>
+              <a href="course.php?course_id=<?php echo (int) $courseId; ?>" class="card border-success module-card"
+                 aria-label="<?php echo myCoursesEscape($module['module_code'] . ' ' . $module['module_name'] . ', semester ' . $module['semester_number']); ?>">
+                <img src="../assets/images/hat.jpg" class="card-img-top" alt="">
+                <div class="card-body">
+                  <span class="badge badge-success module-semester">Semester <?php echo myCoursesEscape($module['semester_number']); ?></span>
+                  <h3 class="card-title"><?php echo myCoursesEscape($module['module_name']); ?></h3>
+                  <p class="module-code"><?php echo myCoursesEscape($module['module_code']); ?></p>
+                </div>
+              </a>
+            <?php endforeach; ?>
           </div>
-        <?php endforeach; ?>
-      </div>
+        </section>
+      <?php endforeach; ?>
     <?php endif; ?>
   </main>
 
