@@ -29,7 +29,7 @@ if (!in_array($userRole, ['student', 'instructor'], true)) {
     if ($userRole === 'student') {
       $courseLookup = $pdo->prepare(
         'SELECT c.course_id, c.course_code, c.course_name,
-                s.semester_number, m.module_code, m.module_name
+                s.semester_number, m.module_id, m.module_code, m.module_name
          FROM students st
          INNER JOIN student_modules sm ON sm.student_id = st.student_id
          INNER JOIN modules m ON m.module_id = sm.module_id
@@ -51,7 +51,7 @@ if (!in_array($userRole, ['student', 'instructor'], true)) {
       } else {
         $courseLookup = $pdo->prepare(
           'SELECT c.course_id, c.course_code, c.course_name,
-                  s.semester_number, m.module_code, m.module_name
+                  s.semester_number, m.module_id, m.module_code, m.module_name
            FROM instructor_modules im
            INNER JOIN modules m ON m.module_id = im.module_id
            INNER JOIN semesters s ON s.semester_id = m.semester_id
@@ -76,6 +76,7 @@ if (!in_array($userRole, ['student', 'instructor'], true)) {
       }
 
       $courses[$courseId]['modules'][] = [
+        'module_id' => (int) $row['module_id'],
         'semester_number' => $row['semester_number'],
         'module_code' => $row['module_code'],
         'module_name' => $row['module_name'],
@@ -125,7 +126,7 @@ if (!in_array($userRole, ['student', 'instructor'], true)) {
 
           <div class="course-row">
             <?php foreach ($course['modules'] as $module): ?>
-              <a href="course.php?course_id=<?php echo (int) $courseId; ?>" class="card border-success module-card"
+              <a href="course.php?course_id=<?php echo (int) $courseId; ?>&amp;module_id=<?php echo (int) $module['module_id']; ?>" class="card border-success module-card"
                  aria-label="<?php echo myCoursesEscape($module['module_code'] . ' ' . $module['module_name'] . ', semester ' . $module['semester_number']); ?>">
                 <img src="../assets/images/hat.jpg" class="card-img-top" alt="">
                 <div class="card-body">

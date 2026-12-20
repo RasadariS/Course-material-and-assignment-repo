@@ -40,6 +40,8 @@ if ($canSubmitAssignment && $userId !== false && ($_GET['submitted'] ?? '') === 
 
 $courseIdInput = is_string($_GET['course_id'] ?? null) ? trim($_GET['course_id']) : '';
 $courseCode = is_string($_GET['course_code'] ?? null) ? trim($_GET['course_code']) : '';
+$moduleIdInput = is_string($_GET['module_id'] ?? null) ? trim($_GET['module_id']) : '';
+$selectedModuleId = null;      // set when the page is opened from a module card
 
 try {
   $pdo = require dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'database.php';
@@ -82,7 +84,7 @@ try {
     $errorMessage = 'Course not found. Open a course from the course list.';
   } else {
     $moduleLookup = $pdo->prepare(
-      'SELECT m.module_code, m.module_name
+      'SELECT m.module_id, m.module_code, m.module_name
        FROM modules m
        INNER JOIN semesters s ON s.semester_id = m.semester_id
        WHERE s.course_id = ?
@@ -116,6 +118,54 @@ try {
     $materialLookup->execute([$course['course_id']]);
     $courseMaterials = $materialLookup->fetchAll();
 
+    // Opened from a module card: show that module only.
+    $showNothing = function () use (&$courseModules, &$assignments, &$courseMaterials) {
+      $courseModules = [];
+      $assignments = [];
+      $courseMaterials = [];
+    };
+    if ($moduleIdInput !== '') {
+      $requestedModuleId = filter_var($moduleIdInput, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+      $moduleInCourse = false;
+      foreach ($courseModules as $candidate) {
+        if ($requestedModuleId !== false && (int) $candidate['module_id'] === $requestedModuleId) {
+          $moduleInCourse = true;
+        }
+      }
+
+      if (!$moduleInCourse) {
+        http_response_code(404);
+        $errorMessage = 'That module was not found in this course. Open it from My Courses.';
+        $showNothing();
+      } else {
+        $selectedModuleId = $requestedModuleId;
+        $courseModules = array_values(array_filter($courseModules, function ($m) use ($selectedModuleId) {
+          return (int) $m['module_id'] === $selectedModuleId;
+        }));
+        $assignments = array_values(array_filter($assignments, function ($a) use ($selectedModuleId) {
+          return (int) $a['module_id'] === $selectedModuleId;
+        }));
+        $courseMaterials = array_values(array_filter($courseMaterials, function ($m) use ($selectedModuleId) {
+          return (int) $m['module_id'] === $selectedModuleId;
+        }));
+
+        // Only people who belong to the module may open it.
+        if ($userRole === 'instructor') {
+          $assigned = $pdo->prepare(
+            'SELECT 1 FROM instructor_modules im
+             INNER JOIN instructors i ON i.instructor_id = im.instructor_id
+             WHERE i.user_id = ? AND im.module_id = ? LIMIT 1'
+          );
+          $assigned->execute([$userId, $selectedModuleId]);
+          if ($assigned->fetchColumn() === false) {
+            http_response_code(403);
+            $errorMessage = 'This module is not assigned to you.';
+            $showNothing();
+          }
+        }
+      }
+    }
+
     if ($userRole === 'student' && $userId !== false) {
       $studentLookup = $pdo->prepare('SELECT student_id FROM students WHERE user_id = ? LIMIT 1');
       $studentLookup->execute([$userId]);
@@ -124,6 +174,8 @@ try {
       if ($studentIdValue === false) {
         http_response_code(404);
         $errorMessage = 'No student profile was found for this account.';
+        $courseMaterials = [];
+        $assignments = [];
       } else {
         $studentId = (int) $studentIdValue;
 
@@ -133,11 +185,25 @@ try {
           $enrolledModuleIds[] = (int) $moduleId;
         }
 
-        // Students only see materials for modules they are enrolled in.
+        if ($selectedModuleId !== null && !in_array($selectedModuleId, $enrolledModuleIds, true)) {
+          http_response_code(403);
+          $errorMessage = 'You are not enrolled in this module.';
+          $courseModules = [];
+          $assignments = [];
+          $courseMaterials = [];
+        }
+
+        // Students only see materials and assignments for modules they are enrolled in.
         $courseMaterials = array_values(array_filter(
           $courseMaterials,
           function ($material) use ($enrolledModuleIds) {
             return in_array((int) $material['module_id'], $enrolledModuleIds, true);
+          }
+        ));
+        $assignments = array_values(array_filter(
+          $assignments,
+          function ($assignment) use ($enrolledModuleIds) {
+            return in_array((int) $assignment['module_id'], $enrolledModuleIds, true);
           }
         ));
       }
@@ -258,7 +324,8 @@ try {
                       throw $error;
                     }
 
-                    header('Location: course.php?course_id=' . (int) $course['course_id'] . '&submitted=1');
+                    header('Location: course.php?course_id=' . (int) $course['course_id'] .
+                      ($selectedModuleId !== null ? '&module_id=' . $selectedModuleId : '') . '&submitted=1');
                     exit;
                   }
                 }
@@ -321,8 +388,13 @@ try {
 
     <?php if ($course): ?>
       <section class="course-details mb-4" aria-label="Course modules">
+        <?php if ($selectedModuleId !== null || $moduleIdInput !== ''): ?>
+          <p class="mb-3"><a class="btn btn-primary btn-sm" href="mycourses.php" role="button">&larr; Back to My Courses</a></p>
+        <?php endif; ?>
         <?php if (!$courseModules): ?>
-          <p class="schema-empty-state mb-0" role="status">No modules are available for this course yet.</p>
+          <?php if ($errorMessage === ''): ?>
+            <p class="schema-empty-state mb-0" role="status">No modules are available for this course yet.</p>
+          <?php endif; ?>
         <?php else: ?>
           <h1 class="course-title mb-2"><?php echo coursePageEscape($course['course_name']); ?></h1>
           <?php foreach ($courseModules as $module): ?>
@@ -349,7 +421,7 @@ try {
           <section class="week-list p-3 mt-4" aria-labelledby="courseMaterialsTitle">
             <h2 class="h5 mb-2" id="courseMaterialsTitle">Uploaded Course Materials</h2>
             <?php if (!$courseMaterials): ?>
-              <p class="schema-empty-state mb-0" role="status">No course materials have been uploaded for this course yet.</p>
+              <p class="schema-empty-state mb-0" role="status">No course materials have been uploaded for this <?php echo $selectedModuleId !== null ? 'module' : 'course'; ?> yet.</p>
             <?php else: ?>
               <div class="table-responsive">
                 <table class="table table-sm mb-0">
@@ -399,7 +471,7 @@ try {
             <section aria-labelledby="assignmentDetailsTitle">
               <h2 class="h6 mb-3" id="assignmentDetailsTitle">Assignment Details</h2>
               <?php if (!$assignments): ?>
-                <p class="schema-empty-state" role="status">No assignments are available for this course yet.</p>
+                <p class="schema-empty-state" role="status">No assignments are available for this <?php echo $selectedModuleId !== null ? 'module' : 'course'; ?> yet.</p>
               <?php else: ?>
                 <?php foreach ($assignments as $assignment): ?>
                   <section class="card mb-3 p-3" aria-label="Assignment details">
@@ -495,7 +567,7 @@ try {
                           <p class="schema-empty-state" role="status">You have not submitted this assignment yet.</p>
                         <?php endif; ?>
 
-                        <form action="course.php?course_id=<?php echo (int) $course['course_id']; ?>"
+                        <form action="course.php?course_id=<?php echo (int) $course['course_id']; ?><?php echo $selectedModuleId !== null ? '&amp;module_id=' . $selectedModuleId : ''; ?>"
                               method="post" enctype="multipart/form-data">
                           <input type="hidden" name="csrf_token"
                                  value="<?php echo coursePageEscape($_SESSION['course_submission_csrf']); ?>">
