@@ -185,6 +185,39 @@ try {
                 $currentModuleIds[] = (int) $module['module_id'];
               }
 
+              // A module can have only one instructor: refuse modules that belong to someone else.
+              $modulesToAdd = array_values(array_diff($selectedModuleIds, $currentModuleIds));
+              $conflicts = [];
+              if ($modulesToAdd) {
+                $placeholders = implode(',', array_fill(0, count($modulesToAdd), '?'));
+                $takenLookup = $pdo->prepare(
+                  'SELECT m.module_code, m.module_name, u.full_name
+                   FROM instructor_modules im
+                   INNER JOIN modules m ON m.module_id = im.module_id
+                   INNER JOIN instructors i ON i.instructor_id = im.instructor_id
+                   INNER JOIN users u ON u.user_id = i.user_id
+                   WHERE im.module_id IN (' . $placeholders . ') AND im.instructor_id <> ?
+                   ORDER BY m.module_code
+                   FOR UPDATE'
+                );
+                $takenLookup->execute(array_merge($modulesToAdd, [$selectedInstructorId]));
+                $conflicts = $takenLookup->fetchAll();
+              }
+
+              if ($conflicts) {
+                $pdo->rollBack();
+                http_response_code(409);
+                $taken = [];
+                foreach ($conflicts as $conflict) {
+                  $taken[] = $conflict['module_code'] . ' - ' . $conflict['module_name'] .
+                    ' (assigned to ' . $conflict['full_name'] . ')';
+                }
+                $errorMessage = 'A module can have only one instructor. Nothing was saved because ' .
+                  implode('; ', $taken) . '. Remove the existing assignment first.';
+                $editMode = $action === 'update_assignments';
+                throw new RuntimeException('module-conflict');
+              }
+
               if ($action === 'update_assignments') {
                 $deleteAssignment = $pdo->prepare(
                   'DELETE FROM instructor_modules
@@ -211,11 +244,19 @@ try {
               header('Location: instructorenrolement.php?instructor_id=' .
                 $selectedInstructorId . '&saved=1');
               exit;
+            } catch (RuntimeException $conflictSignal) {
+              // Already reported through $errorMessage above.
             } catch (PDOException $error) {
               if ($pdo->inTransaction()) {
                 $pdo->rollBack();
               }
-              throw $error;
+              if ((int) ($error->errorInfo[1] ?? 0) === 1062) {
+                // Two administrators saved at the same moment: the database key stopped the second one.
+                http_response_code(409);
+                $errorMessage = 'One of the selected modules was just assigned to another instructor. Reload the page and try again.';
+              } else {
+                throw $error;
+              }
             }
           }
         }
@@ -230,15 +271,21 @@ try {
       'SELECT m.module_id, m.module_code, m.module_name, m.description,
               s.semester_id, s.semester_number, s.academic_year,
               c.course_id, c.course_code, c.course_name,
-              im.assigned_date
+              im.assigned_date,
+              other.instructor_id AS other_instructor_id,
+              ou.full_name AS other_instructor_name
        FROM modules m
        INNER JOIN semesters s ON s.semester_id = m.semester_id
        INNER JOIN courses c ON c.course_id = s.course_id
        LEFT JOIN instructor_modules im
          ON im.module_id = m.module_id AND im.instructor_id = ?
+       LEFT JOIN instructor_modules other
+         ON other.module_id = m.module_id AND other.instructor_id <> ?
+       LEFT JOIN instructors oi ON oi.instructor_id = other.instructor_id
+       LEFT JOIN users ou ON ou.user_id = oi.user_id
        ORDER BY c.course_name, s.semester_number, m.module_name'
     );
-    $moduleLookup->execute([$selectedInstructorId]);
+    $moduleLookup->execute([$selectedInstructorId, $selectedInstructorId]);
 
     foreach ($moduleLookup->fetchAll() as $module) {
       $courseId = (int) $module['course_id'];
@@ -396,11 +443,13 @@ try {
                         <?php endif; ?>
                       </h4>
                       <?php foreach ($semester['modules'] as $module): ?>
-                        <div class="module-row">
+                        <?php $takenByOther = $module['assigned_date'] === null && $module['other_instructor_id'] !== null; ?>
+                        <div class="module-row<?php echo $takenByOther ? ' module-taken' : ''; ?>">
                           <input type="checkbox"
                                  class="<?php echo $module['assigned_date'] !== null ? 'assigned-module-checkbox' : ''; ?>"
                                  id="module-<?php echo (int) $module['module_id']; ?>"
                                  name="module_ids[]" value="<?php echo (int) $module['module_id']; ?>"
+                                 <?php if ($takenByOther): ?>disabled aria-describedby="taken-<?php echo (int) $module['module_id']; ?>"<?php endif; ?>
                                  <?php if ($module['assigned_date'] !== null): ?>checked<?php echo $editMode ? '' : ' disabled'; ?><?php endif; ?>>
                           <label for="module-<?php echo (int) $module['module_id']; ?>">
                             <?php echo instructorEnrollmentEscape($module['module_code'] . ' - ' . $module['module_name']); ?>
@@ -408,6 +457,12 @@ try {
                               <span class="module-description"><?php echo instructorEnrollmentEscape($module['description']); ?></span>
                             <?php endif; ?>
                           </label>
+                          <?php if ($takenByOther): ?>
+                            <span class="module-state module-state-taken" id="taken-<?php echo (int) $module['module_id']; ?>">
+                              Already assigned to
+                              <a href="instructorenrolement.php?instructor_id=<?php echo (int) $module['other_instructor_id']; ?>"><?php echo instructorEnrollmentEscape($module['other_instructor_name']); ?></a>
+                            </span>
+                          <?php endif; ?>
                           <?php if ($module['assigned_date'] !== null): ?>
                             <span class="module-state">Assigned <?php echo instructorEnrollmentEscape($module['assigned_date']); ?></span>
                             <button class="btn btn-sm btn-outline-danger" type="submit"

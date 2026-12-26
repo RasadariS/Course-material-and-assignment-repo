@@ -637,3 +637,8 @@ body.page-login-html .toggle-password:focus-visible { outline: 3px solid rgba(70
 body.page-login-html .toggle-password .icon-eye-off { display: none; }
 body.page-login-html .toggle-password.is-visible .icon-eye { display: none; }
 body.page-login-html .toggle-password.is-visible .icon-eye-off { display: block; }
+
+/* ---- Instructor assignment: a module already held by another instructor ---- */
+body.page-instructor-instructorenrolement-php .module-row.module-taken label { color: #6c757d; cursor: not-allowed; }
+body.page-instructor-instructorenrolement-php .module-row.module-taken input { cursor: not-allowed; }
+body.page-instructor-instructorenrolement-php .module-state-taken { color: #9a5b00; }
