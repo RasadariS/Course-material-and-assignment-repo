@@ -121,6 +121,9 @@ try {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Learning Activity - DTET</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png?v=1">
+  <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico?v=1">
+  <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png?v=1">
   <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
   <link href="../assets/css/common.css" rel="stylesheet">
 </head>
@@ -238,5 +241,23 @@ try {
   </main>
 
   <?php require dirname(__DIR__) . DIRECTORY_SEPARATOR . 'layouts' . DIRECTORY_SEPARATOR . 'footer.php'; ?>
+
+  <script>
+    (function () {
+      var from = document.getElementById('fromDate');
+      var to = document.getElementById('toDate');
+      if (!from || !to) return;
+      var today = new Date().toISOString().slice(0, 10);
+      from.max = to.max = today;
+      function sync() {
+        to.min = from.value || '';
+        from.max = to.value || today;
+        to.setCustomValidity(from.value && to.value && from.value > to.value ? 'The end date cannot be before the start date.' : '');
+      }
+      from.addEventListener('change', sync);
+      to.addEventListener('change', sync);
+      sync();
+    }());
+  </script>
 </body>
 </html>

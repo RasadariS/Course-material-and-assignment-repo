@@ -242,7 +242,7 @@ try {
         $assignmentWeek = filter_var(
           $assignmentWeekNumber,
           FILTER_VALIDATE_INT,
-          ['options' => ['min_range' => 1]]
+          ['options' => ['min_range' => 1, 'max_range' => 52]]
         );
         $fileSizeLimit = filter_var($assignmentFileSizeLimit, FILTER_VALIDATE_FLOAT);
         $maximumMarks = filter_var($assignmentMaxMarks, FILTER_VALIDATE_FLOAT);
@@ -331,7 +331,7 @@ try {
         $materialTitle = is_string($_POST['title'] ?? null) ? trim($_POST['title']) : '';
         $weekNumber = is_string($_POST['week_number'] ?? null) ? trim($_POST['week_number']) : '';
         $moduleId = filter_var($selectedModuleId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $week = filter_var($weekNumber, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $week = filter_var($weekNumber, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 52]]);
 
         if ($moduleId === false ||
             $materialTitle === '' ||
@@ -472,7 +472,7 @@ try {
         $assignmentMaxMarks = is_string($_POST['max_marks'] ?? null) ? trim($_POST['max_marks']) : '';
 
         $moduleId = filter_var($assignmentModuleId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $week = filter_var($assignmentWeekNumber, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $week = filter_var($assignmentWeekNumber, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 52]]);
         $fileSizeLimit = filter_var($assignmentFileSizeLimit, FILTER_VALIDATE_FLOAT);
         $maximumMarks = filter_var($assignmentMaxMarks, FILTER_VALIDATE_FLOAT);
         $deadlineDate = DateTime::createFromFormat('Y-m-d\TH:i', $assignmentDeadline);
@@ -629,10 +629,10 @@ try {
         $materialTitle = is_string($_POST['title'] ?? null) ? trim($_POST['title']) : '';
         $weekNumber = is_string($_POST['week_number'] ?? null) ? trim($_POST['week_number']) : '';
         $moduleId = filter_var($selectedModuleId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        $week = filter_var($weekNumber, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $week = filter_var($weekNumber, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 52]]);
 
         if ($moduleId === false || $materialTitle === '' || strlen($materialTitle) < 3 || strlen($materialTitle) > 150 || $week === false) {
-          $errorMessage = 'Choose a module, enter a title, and enter a week number greater than zero.';
+          $errorMessage = 'Choose a module, enter a title, and enter a week number between 1 and 52.';
         } else {
           $assignedModule = $pdo->prepare(
             'SELECT module_id
@@ -806,6 +806,9 @@ try {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Instructor Course Content - DTET</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png?v=1">
+  <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico?v=1">
+  <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png?v=1">
   <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
   <link href="../assets/css/common.css" rel="stylesheet">
 </head>
@@ -854,7 +857,7 @@ try {
           </div>
           <div class="form-group">
             <label for="materialWeek">Week Number</label>
-            <input class="form-control" id="materialWeek" name="week_number" type="number" min="1" required value="<?php echo courseUploadEscape($weekNumber); ?>">
+            <input class="form-control" id="materialWeek" name="week_number" max="52" type="number" min="1" required value="<?php echo courseUploadEscape($weekNumber); ?>">
           </div>
           <div class="form-group">
             <label for="materialFile"><?php echo $editingMaterialId > 0 ? 'Replace Course Material File (optional)' : 'Course Material File'; ?></label>
@@ -966,7 +969,7 @@ try {
             <div class="form-row">
               <div class="form-group col-6">
                 <label for="assignmentWeek">Week Number</label>
-                <input class="form-control" id="assignmentWeek" name="week_number" type="number" min="1" required value="<?php echo courseUploadEscape($assignmentWeekNumber); ?>">
+                <input class="form-control" id="assignmentWeek" name="week_number" max="52" type="number" min="1" required value="<?php echo courseUploadEscape($assignmentWeekNumber); ?>">
               </div>
               <div class="form-group col-6">
                 <label for="assignmentDeadline">Deadline</label>

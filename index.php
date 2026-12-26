@@ -7,6 +7,9 @@ session_start();
   <meta charset="utf-8">
   <meta name="viewport" content="width=1024">
   <title>Welcome - DTET</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png?v=1">
+  <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico?v=1">
+  <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png?v=1">
 
   <!-- Bootstrap CSS from local assets folder -->
   <link href="assets/css/bootstrap.min.css" rel="stylesheet">
