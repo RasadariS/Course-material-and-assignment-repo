@@ -4,6 +4,7 @@ declare(strict_types=1);
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'validation.php';
 
 function resetCredentialsEscape($value): string
 {
@@ -99,7 +100,7 @@ try {
         $errorMessage = 'Enter a valid registration number or employee code.';
       } else {
         $identifier = trim($identifierInput);
-        if ($identifier === '' || strlen($identifier) > 150) {
+        if (validationCheck('login_id', $identifier) !== null) {
           $errorMessage = 'Enter a valid registration number or employee code.';
         } else {
           $fromEmail = getenv('PASSWORD_RESET_FROM_EMAIL');
@@ -191,6 +192,9 @@ try {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Reset Password - DTET</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png?v=1">
+  <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico?v=1">
+  <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png?v=1">
   <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
   <link href="../assets/css/common.css" rel="stylesheet">
 </head>
@@ -234,7 +238,7 @@ try {
         <input type="hidden" name="csrf_token" value="<?php echo resetCredentialsEscape($_SESSION['password_reset_csrf']); ?>">
         <div class="form-group">
           <label for="identifier">User Name (Registration Number or Employee Code)</label>
-          <input class="form-control" id="identifier" name="identifier" type="text" maxlength="150"
+          <input class="form-control" id="identifier" name="identifier" type="text" maxlength="50" <?php echo validationAttributes('login_id'); ?>
                  value="<?php echo resetCredentialsEscape($identifier); ?>" autocomplete="username" required>
         </div>
         <button class="btn btn-primary" type="submit">Request Reset Link</button>

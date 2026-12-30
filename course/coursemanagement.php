@@ -4,6 +4,7 @@ declare(strict_types=1);
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'validation.php';
 
 function courseManagementEscape($value): string
 {
@@ -94,13 +95,16 @@ try {
           $courseForm['duration_months'] = courseManagementInput('duration_months');
           $courseForm['total_semesters'] = courseManagementInput('total_semesters');
 
-          $duration = filter_var($courseForm['duration_months'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-          $totalSemesters = filter_var($courseForm['total_semesters'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+          $duration = filter_var($courseForm['duration_months'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 120]]);
+          $totalSemesters = filter_var($courseForm['total_semesters'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 12]]);
 
-          if ($courseForm['course_code'] === '' || strlen($courseForm['course_code']) > 50 ||
-              $courseForm['course_name'] === '' || strlen($courseForm['course_name']) > 150 ||
-              $duration === false || $totalSemesters === false) {
-            $pageError = 'Enter a course code, course name, positive duration, and positive semester count.';
+          $fieldError = validationCheck('code', $courseForm['course_code'])
+            ?? validationCheck('name', $courseForm['course_name']);
+          if ($fieldError === null && ($duration === false || $totalSemesters === false)) {
+            $fieldError = 'Enter a duration of 1 to 120 months and 1 to 12 semesters.';
+          }
+          if ($fieldError !== null) {
+            $pageError = $fieldError;
           } else {
             if ($courseFormId > 0) {
               $highestSemester = $pdo->prepare(
@@ -154,11 +158,14 @@ try {
           $semesterForm['academic_year'] = courseManagementInput('academic_year');
 
           $courseId = filter_var($semesterForm['course_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-          $semesterNumber = filter_var($semesterForm['semester_number'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+          $semesterNumber = filter_var($semesterForm['semester_number'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 12]]);
 
-          if ($courseId === false || $semesterNumber === false ||
-              $semesterForm['academic_year'] === '' || strlen($semesterForm['academic_year']) > 20) {
-            $pageError = 'Select a course, enter a valid semester number, and enter an academic year (up to 20 characters).';
+          $fieldError = validationCheck('academic_year', $semesterForm['academic_year']);
+          if ($fieldError === null && ($courseId === false || $semesterNumber === false)) {
+            $fieldError = 'Select a course and enter a semester number between 1 and 12.';
+          }
+          if ($fieldError !== null) {
+            $pageError = $fieldError;
           } else {
             $courseLookup = $pdo->prepare('SELECT total_semesters FROM courses WHERE course_id = ? LIMIT 1');
             $courseLookup->execute([$courseId]);
@@ -216,10 +223,16 @@ try {
 
           $semesterId = filter_var($moduleForm['semester_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
-          if ($semesterId === false ||
-              $moduleForm['module_code'] === '' || strlen($moduleForm['module_code']) > 50 ||
-              $moduleForm['module_name'] === '' || strlen($moduleForm['module_name']) > 150) {
-            $pageError = 'Select a semester and enter a module code and name.';
+          $fieldError = validationCheck('code', $moduleForm['module_code'])
+            ?? validationCheck('name', $moduleForm['module_name']);
+          if ($fieldError === null && $semesterId === false) {
+            $fieldError = 'Select a semester.';
+          }
+          if ($fieldError === null && strlen($moduleForm['description']) > 2000) {
+            $fieldError = 'The description must be 2000 characters or fewer.';
+          }
+          if ($fieldError !== null) {
+            $pageError = $fieldError;
           } else {
             $semesterLookup = $pdo->prepare('SELECT semester_id FROM semesters WHERE semester_id = ? LIMIT 1');
             $semesterLookup->execute([$semesterId]);
@@ -397,6 +410,9 @@ try {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Course Management - DTET</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png?v=1">
+  <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico?v=1">
+  <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png?v=1">
   <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
   <link href="../assets/css/common.css" rel="stylesheet">
 </head>
@@ -435,20 +451,20 @@ try {
               <input type="hidden" name="record_id" value="<?php echo $courseFormId; ?>">
               <div class="form-group">
                 <label for="courseCode">Course Code</label>
-                <input class="form-control" id="courseCode" name="course_code" type="text" maxlength="50" required value="<?php echo courseManagementEscape($courseForm['course_code']); ?>">
+                <input class="form-control" id="courseCode" name="course_code" <?php echo validationAttributes('code'); ?> type="text" maxlength="50" required value="<?php echo courseManagementEscape($courseForm['course_code']); ?>">
               </div>
               <div class="form-group">
                 <label for="courseName">Course Name</label>
-                <input class="form-control" id="courseName" name="course_name" type="text" maxlength="150" required value="<?php echo courseManagementEscape($courseForm['course_name']); ?>">
+                <input class="form-control" id="courseName" name="course_name" <?php echo validationAttributes('name'); ?> type="text" maxlength="150" required value="<?php echo courseManagementEscape($courseForm['course_name']); ?>">
               </div>
               <div class="form-row">
                 <div class="form-group col-md-6">
                   <label for="courseDuration">Duration (months)</label>
-                  <input class="form-control" id="courseDuration" name="duration_months" type="number" min="1" required value="<?php echo courseManagementEscape($courseForm['duration_months']); ?>">
+                  <input class="form-control" id="courseDuration" name="duration_months" max="120" type="number" min="1" required value="<?php echo courseManagementEscape($courseForm['duration_months']); ?>">
                 </div>
                 <div class="form-group col-md-6">
                   <label for="courseTotalSemesters">Total Semesters</label>
-                  <input class="form-control" id="courseTotalSemesters" name="total_semesters" type="number" min="1" required value="<?php echo courseManagementEscape($courseForm['total_semesters']); ?>">
+                  <input class="form-control" id="courseTotalSemesters" name="total_semesters" max="12" type="number" min="1" required value="<?php echo courseManagementEscape($courseForm['total_semesters']); ?>">
                 </div>
               </div>
               <button class="btn btn-primary" type="submit"><?php echo $courseFormId > 0 ? 'Save Course' : 'Add Course'; ?></button>
@@ -514,11 +530,11 @@ try {
               <div class="form-row">
                 <div class="form-group col-md-6">
                   <label for="semesterNumber">Semester Number</label>
-                  <input class="form-control" id="semesterNumber" name="semester_number" type="number" min="1" required value="<?php echo courseManagementEscape($semesterForm['semester_number']); ?>">
+                  <input class="form-control" id="semesterNumber" name="semester_number" max="12" type="number" min="1" required value="<?php echo courseManagementEscape($semesterForm['semester_number']); ?>">
                 </div>
                 <div class="form-group col-md-6">
                   <label for="academicYear">Academic Year</label>
-                  <input class="form-control" id="academicYear" name="academic_year" type="text" maxlength="20" placeholder="For example, 2026/2027" required value="<?php echo courseManagementEscape($semesterForm['academic_year']); ?>">
+                  <input class="form-control" id="academicYear" name="academic_year" <?php echo validationAttributes('academic_year'); ?> type="text" maxlength="20" placeholder="For example, 2026/2027" required value="<?php echo courseManagementEscape($semesterForm['academic_year']); ?>">
                 </div>
               </div>
               <button class="btn btn-primary" type="submit"><?php echo $semesterFormId > 0 ? 'Save Semester' : 'Add Semester'; ?></button>
@@ -583,15 +599,15 @@ try {
               </div>
               <div class="form-group">
                 <label for="moduleCode">Module Code</label>
-                <input class="form-control" id="moduleCode" name="module_code" type="text" maxlength="50" required value="<?php echo courseManagementEscape($moduleForm['module_code']); ?>">
+                <input class="form-control" id="moduleCode" name="module_code" <?php echo validationAttributes('code'); ?> type="text" maxlength="50" required value="<?php echo courseManagementEscape($moduleForm['module_code']); ?>">
               </div>
               <div class="form-group">
                 <label for="moduleName">Module Name</label>
-                <input class="form-control" id="moduleName" name="module_name" type="text" maxlength="150" required value="<?php echo courseManagementEscape($moduleForm['module_name']); ?>">
+                <input class="form-control" id="moduleName" name="module_name" <?php echo validationAttributes('name'); ?> type="text" maxlength="150" required value="<?php echo courseManagementEscape($moduleForm['module_name']); ?>">
               </div>
               <div class="form-group">
                 <label for="moduleDescription">Description</label>
-                <textarea class="form-control" id="moduleDescription" name="description" rows="2"><?php echo courseManagementEscape($moduleForm['description']); ?></textarea>
+                <textarea class="form-control" id="moduleDescription" name="description" rows="2" maxlength="2000"><?php echo courseManagementEscape($moduleForm['description']); ?></textarea>
               </div>
               <button class="btn btn-primary" type="submit"><?php echo $moduleFormId > 0 ? 'Save Module' : 'Add Module'; ?></button>
               <?php if ($moduleFormId > 0): ?>

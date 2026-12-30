@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 session_start();
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'validation.php';
 
 function adminProfileEscape($value): string
 {
@@ -79,12 +80,12 @@ try {
         $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
         $contactNumber = is_string($_POST['contact_number'] ?? null) ? trim($_POST['contact_number']) : '';
 
-        if ($fullName === '' || strlen($fullName) > 150 ||
-            $nicNumber === '' || strlen($nicNumber) > 20 ||
-            $email === '' || strlen($email) > 150 ||
-            !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-            strlen($contactNumber) > 20) {
-          $errorMessage = 'Enter a name, NIC, valid email address, and contact number up to 20 characters.';
+        $fieldError = validationCheck('full_name', $fullName)
+          ?? validationCheck('nic', $nicNumber)
+          ?? validationCheck('email', $email)
+          ?? validationCheck('phone', $contactNumber, false);
+        if ($fieldError !== null) {
+          $errorMessage = $fieldError;
         } else {
           $duplicateUser = $pdo->prepare(
             'SELECT user_id
@@ -156,6 +157,9 @@ if ($profile && is_string($profile['profile_photo']) &&
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administrator Profile - DTET</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png?v=1">
+  <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico?v=1">
+  <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png?v=1">
   <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
   <link href="../assets/css/common.css" rel="stylesheet">
 </head>
@@ -189,12 +193,12 @@ if ($profile && is_string($profile['profile_photo']) &&
           <div class="form-row">
             <div class="form-group col-md-6">
               <label for="fullName">Full Name</label>
-              <input class="form-control" id="fullName" name="full_name" type="text"
+              <input class="form-control" id="fullName" name="full_name" <?php echo validationAttributes('full_name'); ?> type="text"
                      maxlength="150" required value="<?php echo adminProfileEscape($profile['full_name']); ?>" disabled>
             </div>
             <div class="form-group col-md-6">
               <label for="nicNumber">NIC</label>
-              <input class="form-control" id="nicNumber" name="nic_number" type="text"
+              <input class="form-control" id="nicNumber" name="nic_number" <?php echo validationAttributes('nic'); ?> type="text"
                      maxlength="20" required value="<?php echo adminProfileEscape($profile['nic_number']); ?>" disabled>
             </div>
             <div class="form-group col-md-6">
@@ -204,7 +208,7 @@ if ($profile && is_string($profile['profile_photo']) &&
             </div>
             <div class="form-group col-md-6">
               <label for="contactNumber">Contact Number</label>
-              <input class="form-control" id="contactNumber" name="contact_number" type="tel"
+              <input class="form-control" id="contactNumber" name="contact_number" <?php echo validationAttributes('phone'); ?> type="tel"
                      maxlength="20" value="<?php echo adminProfileEscape($profile['contact_number']); ?>" disabled>
             </div>
             <div class="form-group col-md-6 mb-0">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'validation.php';
 
 function signupEscapeHtml($value): string
 {
@@ -85,17 +86,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           http_response_code(403);
           throw new RuntimeException('Only a signed-in administrator can create administrator accounts.');
         }
-        if ($account['full_name'] === '' || strlen($account['full_name']) > 150) {
-          throw new RuntimeException('Full name is required and must be 150 characters or fewer.');
-        }
-        if ($account['nic_number'] === '' || strlen($account['nic_number']) > 20) {
-          throw new RuntimeException('NIC is required and must be 20 characters or fewer.');
-        }
-        if ($account['email'] === '' || strlen($account['email']) > 150 || !filter_var($account['email'], FILTER_VALIDATE_EMAIL)) {
-          throw new RuntimeException('Enter a valid email address (up to 150 characters).');
-        }
-        if ($account['contact_number'] === '' || strlen($account['contact_number']) > 20) {
-          throw new RuntimeException('Contact number is required and must be 20 characters or fewer.');
+        $fieldError = validationCheck('full_name', $account['full_name'])
+          ?? validationCheck('nic', $account['nic_number'])
+          ?? validationCheck('email', $account['email'])
+          ?? validationCheck('phone', $account['contact_number']);
+        if ($fieldError !== null) {
+          throw new RuntimeException($fieldError);
         }
         if (strlen($password) < 8 || strlen($password) > 72) {
           throw new RuntimeException('Password must be between 8 and 72 characters.');
@@ -105,8 +101,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($account['role'] === 'student') {
-          if ($account['registration_number'] === '' || strlen($account['registration_number']) > 50) {
-            throw new RuntimeException('Registration number is required and must be 50 characters or fewer.');
+          $fieldError = validationCheck('registration_number', $account['registration_number']);
+          if ($fieldError !== null) {
+            throw new RuntimeException($fieldError);
           }
           $intakeYear = filter_var($account['intake_year'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1901, 'max_range' => 2100]]);
           if ($intakeYear === false) {
@@ -119,17 +116,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $roleName = 'Student';
           $photoDirectoryName = 'students';
         } elseif ($account['role'] === 'instructor') {
-          if ($account['employee_code'] === '' || strlen($account['employee_code']) > 50) {
-            throw new RuntimeException('Employee code is required and must be 50 characters or fewer.');
-          }
-          if ($account['department'] === '' || strlen($account['department']) > 100) {
-            throw new RuntimeException('Department is required and must be 100 characters or fewer.');
+          $fieldError = validationCheck('employee_code', $account['employee_code'])
+            ?? validationCheck('department', $account['department']);
+          if ($fieldError !== null) {
+            throw new RuntimeException($fieldError);
           }
           $roleName = 'Instructor';
           $photoDirectoryName = 'instructors';
         } else {
-          if ($account['employee_code'] === '' || strlen($account['employee_code']) > 50) {
-            throw new RuntimeException('Employee code is required and must be 50 characters or fewer.');
+          $fieldError = validationCheck('employee_code', $account['employee_code']);
+          if ($fieldError !== null) {
+            throw new RuntimeException($fieldError);
           }
           $roleName = 'Admin';
           $photoDirectoryName = 'admins';
@@ -301,6 +298,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign Up - DTET</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png?v=1">
+  <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico?v=1">
+  <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png?v=1">
   <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
 
   <link href="../assets/css/common.css" rel="stylesheet">
@@ -346,17 +346,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="form-row">
           <div class="form-group col-md-6">
             <label for="fullName">Full Name</label>
-            <input class="form-control" id="fullName" name="full_name" type="text" maxlength="150" autocomplete="name" required
+            <input class="form-control" id="fullName" name="full_name" <?php echo validationAttributes('full_name'); ?> type="text" maxlength="150" autocomplete="name" required
                    value="<?php echo signupEscapeHtml($account['full_name']); ?>">
           </div>
           <div class="form-group col-md-6">
             <label for="nic">NIC</label>
-            <input class="form-control" id="nic" name="nic_number" type="text" maxlength="20" autocomplete="off" required
+            <input class="form-control" id="nic" name="nic_number" <?php echo validationAttributes('nic'); ?> type="text" maxlength="20" autocomplete="off" required
                    value="<?php echo signupEscapeHtml($account['nic_number']); ?>">
           </div>
           <div class="form-group col-md-6">
             <label for="contactNumber">Contact Number</label>
-            <input class="form-control" id="contactNumber" name="contact_number" type="tel" maxlength="20" autocomplete="tel" required
+            <input class="form-control" id="contactNumber" name="contact_number" <?php echo validationAttributes('phone'); ?> type="tel" maxlength="20" autocomplete="tel" required
                    value="<?php echo signupEscapeHtml($account['contact_number']); ?>">
           </div>
           <div class="form-group col-md-6">
@@ -371,7 +371,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <div class="form-row">
             <div class="form-group col-md-4">
               <label for="registrationNumber">Registration Number</label>
-              <input class="form-control" id="registrationNumber" name="registration_number" type="text" maxlength="50"
+              <input class="form-control" id="registrationNumber" name="registration_number" <?php echo validationAttributes('registration_number'); ?> type="text" maxlength="50"
                      value="<?php echo signupEscapeHtml($account['registration_number']); ?>">
             </div>
             <div class="form-group col-md-4">
@@ -392,7 +392,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <div class="form-row">
             <div class="form-group col-md-6">
               <label for="adminEmployeeCode">Employee Code</label>
-              <input class="form-control" id="adminEmployeeCode" name="employee_code" type="text" maxlength="50"
+              <input class="form-control" id="adminEmployeeCode" name="employee_code" <?php echo validationAttributes('employee_code'); ?> type="text" maxlength="50"
                      value="<?php echo signupEscapeHtml($account['employee_code']); ?>">
             </div>
           </div>
@@ -403,12 +403,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <div class="form-row">
             <div class="form-group col-md-6">
               <label for="employeeCode">Employee Code</label>
-              <input class="form-control" id="employeeCode" name="employee_code" type="text" maxlength="50"
+              <input class="form-control" id="employeeCode" name="employee_code" <?php echo validationAttributes('employee_code'); ?> type="text" maxlength="50"
                      value="<?php echo signupEscapeHtml($account['employee_code']); ?>">
             </div>
             <div class="form-group col-md-6 mb-0">
               <label for="department">Department</label>
-              <input class="form-control" id="department" name="department" type="text" maxlength="100"
+              <input class="form-control" id="department" name="department" <?php echo validationAttributes('department'); ?> type="text" maxlength="100"
                      value="<?php echo signupEscapeHtml($account['department']); ?>">
             </div>
           </div>

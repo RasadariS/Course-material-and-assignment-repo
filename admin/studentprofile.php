@@ -4,6 +4,7 @@ declare(strict_types=1);
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
+require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'validation.php';
 
 function studentProfileEscape($value): string
 {
@@ -136,14 +137,16 @@ if (!formAccessCan('student-profile', $userRole)) {
               'options' => ['min_range' => 1, 'max_range' => 4],
             ]);
 
-            if ($nicNumber === '' || strlen($nicNumber) > 20 ||
-                $fullName === '' || strlen($fullName) > 150 ||
-                $email === '' || strlen($email) > 150 ||
-                !filter_var($email, FILTER_VALIDATE_EMAIL) ||
-                strlen($contactNumber) > 20 ||
-                $registrationNumber === '' || strlen($registrationNumber) > 50 ||
-                $intakeYear === false || $semester === false) {
-              $errorMessage = 'Check the required fields, year, semester, and email address.';
+            $fieldError = validationCheck('full_name', $fullName)
+              ?? validationCheck('nic', $nicNumber)
+              ?? validationCheck('email', $email)
+              ?? validationCheck('phone', $contactNumber, false)
+              ?? validationCheck('registration_number', $registrationNumber);
+            if ($fieldError === null && ($intakeYear === false || $semester === false)) {
+              $fieldError = 'Enter an intake year between 1901 and 2100 and a semester between 1 and 4.';
+            }
+            if ($fieldError !== null) {
+              $errorMessage = $fieldError;
             } else {
             $duplicateUser = $pdo->prepare(
               'SELECT user_id FROM users
@@ -298,6 +301,9 @@ if ($isAdministrator && $profileUserId !== null) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Student Profile - DTET</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/images/favicon-32.png?v=1">
+  <link rel="icon" type="image/x-icon" href="../assets/images/favicon.ico?v=1">
+  <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png?v=1">
   <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
   <link href="../assets/css/common.css" rel="stylesheet">
   <link href="../assets/css/studentprofile.css" rel="stylesheet">
@@ -357,17 +363,17 @@ if ($isAdministrator && $profileUserId !== null) {
         <div class="form-row">
           <div class="form-group col-md-6">
             <label for="nic">NIC</label>
-            <input class="form-control" id="nic" name="nic_number" type="text" maxlength="20" required
+            <input class="form-control" id="nic" name="nic_number" <?php echo validationAttributes('nic'); ?> type="text" maxlength="20" required
                    value="<?php echo studentProfileEscape($profile['nic_number']); ?>" disabled>
           </div>
           <div class="form-group col-md-6">
             <label for="studentName">Full Name</label>
-            <input class="form-control" id="studentName" name="full_name" type="text" maxlength="150" required
+            <input class="form-control" id="studentName" name="full_name" <?php echo validationAttributes('full_name'); ?> type="text" maxlength="150" required
                    value="<?php echo studentProfileEscape($profile['full_name']); ?>" disabled>
           </div>
           <div class="form-group col-md-6">
             <label for="registrationNumber">Registration Number</label>
-            <input class="form-control" id="registrationNumber" name="registration_number" type="text"
+            <input class="form-control" id="registrationNumber" name="registration_number" <?php echo validationAttributes('registration_number'); ?> type="text"
                    maxlength="50" required value="<?php echo studentProfileEscape($profile['registration_number']); ?>" disabled>
           </div>
           <div class="form-group col-md-6">
@@ -382,7 +388,7 @@ if ($isAdministrator && $profileUserId !== null) {
           </div>
           <div class="form-group col-md-6">
             <label for="contactNumber">Contact Number</label>
-            <input class="form-control" id="contactNumber" name="contact_number" type="tel" maxlength="20"
+            <input class="form-control" id="contactNumber" name="contact_number" <?php echo validationAttributes('phone'); ?> type="tel" maxlength="20"
                    value="<?php echo studentProfileEscape($profile['contact_number']); ?>" disabled>
           </div>
           <div class="form-group col-md-6">
