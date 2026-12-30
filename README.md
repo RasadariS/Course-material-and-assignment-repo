@@ -1,20 +1,92 @@
-# Course-material-and-assignment-repo
-MIT4301 Independent Study_Topic Number 18. Course Material and Assignment Repository_Tasks are  Upload/organize course materials by subject and week, track submission deadlines, and log downloads/views.
+# Course Material and Assignment Repository
 
-## Login (PHP)
+This PHP/MySQL application is a virtual learning environment for Technical College Warakapola (MIT4301 Independent Study, Topic 18). It organizes courses, semesters, modules, course materials, and assignments, and supports assignment submission, grading, and learning-activity tracking.
 
-Open `login.php` through XAMPP/Apache. Students sign in with their registration number from the `students` table. Instructors and administrators sign in with their NIC from the `users` table. The login page verifies `password_hash` with PHP's `password_verify()` and sets `user_id`, `full_name`, and `role` in the PHP session. Existing account passwords must have been stored with `password_hash()`; plain-text passwords are not accepted.
+## Requirements
 
-The login page links to `admin/signup.php`. Database connection settings default to `localhost`, database `course_repository_db`, MySQL user `root`, and an empty password; set `DB_HOST`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` environment variables to override them.
+- Windows with XAMPP (or another Apache/PHP/MySQL stack)
+- PHP with PDO MySQL and the Fileinfo extension enabled
+- MySQL
+- A database schema compatible with the application
 
-Password reset uses one-time links. Run `database/create_password_reset_tokens_table.sql` in the project database, set `APP_BASE_URL` to the full base URL of the application, and set `PASSWORD_RESET_FROM_EMAIL` to the sender address. PHP email delivery must also be configured on the server. Students request a link with their registration number; instructors and administrators use their email or NIC.
+## Run locally
 
-The signup page creates a user and its matching student or instructor row in one transaction. Only signed-in administrators can select Administrator; that account and its `system_administrators` row are created transactionally. Public administrator registration is blocked.
+1. Place the repository in the web server's document root, such as `C:\xampp\htdocs`.
+2. Start Apache and MySQL from the XAMPP Control Panel.
+3. Create the MySQL database and configure its schema. The application expects tables for users and roles, student and instructor profiles, system administrators, courses, semesters, modules, student and instructor module assignments, course materials, assignments, submissions, and activity logs. The schema must also support the optional `form_access` and `password_reset_tokens` tables.
+4. Configure the database connection (see below).
+5. Open the project through Apache, for example: `http://localhost/Course%20material%20and%20assignment%20repo/`.
 
-Existing databases missing the `system_administrators` table can apply `database/create_system_administrators_table.sql` in phpMyAdmin or the MySQL command line. To preserve rows from an older `admins` table, apply `database/migrate_admins_to_system_administrators.sql` after creating the new table.
+**Database setup note:** This repository does not currently include a schema dump or SQL migration files. The application cannot initialize a new database by itself; use a compatible project database before signing in. The `form_access` table is initialized by the administrator's User Privileges page if it does not exist, but the core application tables must already be present.
 
-Existing databases must apply `database/add_user_status.sql` once to add an active/inactive account status. New users default to active. Deleting an administrator account from the profile page marks it inactive and prevents future sign-in.
+## Configuration
 
-Signed-in students can open `admin/studentprofile.php` to edit their own profile or choose View to open `admin/studentprofileview.php`. Both pages load the student's details from the `users` and `students` tables, including registration number, intake year, semester, and optional profile photo.
+The database connection defaults to:
 
-Signed-in instructors can open `admin/instructorprofile.php` to view and edit their own profile. The profile page uses the `users` and `instructors` tables; profile photos are optional.
+| Environment variable | Default |
+| --- | --- |
+| `DB_HOST` | `localhost` |
+| `DB_NAME` | `course_repository_db` |
+| `DB_USER` | `root` |
+| `DB_PASSWORD` | *(empty)* |
+
+Set these environment variables in the Apache/PHP environment to use different database credentials. Avoid putting production credentials in source control.
+
+Password reset emails additionally require:
+
+- `APP_BASE_URL`: the application's full public base URL, without a trailing slash
+- `PASSWORD_RESET_FROM_EMAIL`: the sender address
+- Working PHP email delivery configured on the server
+- A `password_reset_tokens` table in the database
+
+The reset form uses a one-time link sent to the email address saved on the account. Reset requests identify students by registration number and instructors/administrators by employee code.
+
+## Features by role
+
+### Students
+
+- View courses and modules they are enrolled in.
+- Open course pages to view or download materials and assignment files.
+- Submit assignment files before or after the deadline; submissions are marked on time or late.
+- Review submission status, grades, and instructor feedback.
+- View and filter their learning-activity log by action and date.
+- View and update their profile.
+
+### Instructors
+
+- View their assigned courses and modules.
+- Upload, edit, and delete course materials for assigned modules.
+- Create and manage assignments, including deadlines, maximum marks, and submission-size limits.
+- Review submissions for their assigned modules and save marks and feedback.
+- View and filter student material interactions and assignment-submission timing for their modules.
+- View and update their profile.
+
+### Administrators
+
+- Create student and instructor accounts; create administrator accounts while signed in as an administrator.
+- Manage student and instructor profiles and update their own administrator profile.
+- Create and manage courses, semesters, and modules.
+- Enroll students in modules and assign instructors to modules.
+- Configure access to application forms by role. Administrators always retain access to login and password reset.
+- View student interaction reports across modules.
+
+## Sign-in and file handling
+
+Students sign in with their registration number. Instructors and administrators sign in with their employee code. Passwords are stored as hashes and verified by PHP; account creation requires a password of at least eight characters.
+
+Course materials, assignment files, and submissions support PDF, Word, PowerPoint, Excel, text, and ZIP files. Course materials and assignment uploads are limited to 20 MB each. Student submissions are checked against the size limit configured for the assignment. Files are stored under `uploads/` and opened through access-controlled course pages; ensure the web server can write to the upload folders.
+
+## Main application pages
+
+- `login.php` — sign in
+- `admin/signup.php` — create an account
+- `admin/resetcredentials.php` — request or complete a password reset
+- `course/mycourses.php` — view enrolled or assigned courses
+- `course/course.php` — view course materials and assignments; students submit work here
+- `course/coursemanagement.php` — manage courses, semesters, and modules
+- `course/courseupload.php` — instructors manage course materials and assignments
+- `instructor/assignmentsubmissions.php` — instructors grade submissions
+- `student/trackstudentactivity.php` — students review their activity
+- `instructor/studentinteraction.php` — instructors and authorized administrators view interactions
+
+Access to many pages is controlled by role and, where configured, by the administrator's form-access settings.
