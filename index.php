@@ -1,4 +1,5 @@
 <?php
+/* Public landing page; the shared navigation changes according to the active session. */
 session_start();
 ?>
 <!doctype html>

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Authenticates students, instructors, and administrators using their role-specific identifier. */
 session_start();
 
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
@@ -26,6 +27,7 @@ $identifier = '';
 $registrationSuccess = ($_GET['registered'] ?? '') === '1';
 $accountDeactivated = ($_GET['deactivated'] ?? '') === '1';
 
+// Verify the request and credentials before replacing the session with authenticated state.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $submittedToken = $_POST['csrf_token'] ?? '';
   if (!is_string($submittedToken) || !hash_equals($_SESSION['login_csrf'], $submittedToken)) {

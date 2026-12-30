@@ -1,4 +1,5 @@
 <?php
+/* Lists the courses and modules enrolled by the student or assigned to the instructor. */
 session_start();
 
 function myCoursesEscape($value): string

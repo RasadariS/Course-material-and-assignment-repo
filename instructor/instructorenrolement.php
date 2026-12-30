@@ -1,4 +1,5 @@
 <?php
+/* Lets authorized administrators add, replace, or remove an instructor's module assignments. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
@@ -172,6 +173,7 @@ try {
 
           if ($errorMessage === '') {
             try {
+              // Check conflicts and save the full assignment change in one transaction.
               $pdo->beginTransaction();
 
               $currentLookup = $pdo->prepare(

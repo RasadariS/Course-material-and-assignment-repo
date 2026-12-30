@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Displays an instructor profile to that instructor or an authorized administrator. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';

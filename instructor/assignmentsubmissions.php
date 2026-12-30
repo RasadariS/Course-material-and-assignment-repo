@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Lists submissions for an instructor's assigned modules and saves grades and feedback. */
 session_start();
 
 function assignmentSubmissionsEscape($value): string

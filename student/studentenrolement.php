@@ -1,4 +1,5 @@
 <?php
+/* Lets authorized administrators enroll a student in one or more course modules. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
@@ -153,6 +154,7 @@ try {
 
           if ($errorMessage === '') {
             try {
+              // Apply the selected enrollment changes atomically so a failed update cannot leave a partial set.
               $pdo->beginTransaction();
 
               $checkModule = $pdo->prepare(

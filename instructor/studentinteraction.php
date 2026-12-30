@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Summarizes and lists material views, downloads, and assignment timing for permitted modules. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
@@ -155,6 +156,7 @@ try {
       ];
     }
 
+    // Combine material events and assignment submissions into one newest-first timeline.
     usort($interactions, function ($left, $right) {
       if ($left['sort_time'] === $right['sort_time']) {
         return 0;

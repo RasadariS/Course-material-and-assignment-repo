@@ -1,4 +1,5 @@
 <?php
+/* Shared role-aware navigation, profile link, and logout form for application pages. */
 if (session_status() === PHP_SESSION_NONE) {
   session_start();
 }

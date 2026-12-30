@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Displays the signed-in administrator's profile without editing controls. */
 session_start();
 
 function adminProfileViewEscape($value): string

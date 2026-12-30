@@ -1,3 +1,4 @@
+/* Shared layout, navigation, form, and page-specific styles used throughout the application. */
 /* Form/page: Student profile form and view (existing profile stylesheet). */
 body.page-admin-studentprofile-html {
   min-height: 100vh;

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Creates student, instructor, or administrator accounts and their role-specific profiles. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
@@ -213,6 +214,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         try {
+          // Keep the user row and its matching role profile in sync if either insert fails.
           $pdo->beginTransaction();
           $insertUser = $pdo->prepare(
             'INSERT INTO users (nic_number, full_name, email, contact_number, password_hash, role_id, role)

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Lets instructors manage module materials and assignment details and files. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
@@ -25,6 +26,7 @@ function courseUploadAllowedMimeTypes(): array
   ];
 }
 
+/* Validate the uploaded content before saving it under a generated, non-user-controlled name. */
 function courseUploadStoreFile($file, string $folder, bool $optional): array
 {
   if ($file === null && $optional) {

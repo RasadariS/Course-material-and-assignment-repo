@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Shows course materials and assignments, and accepts submissions from enrolled students. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
@@ -257,6 +258,7 @@ try {
               : (float) $selectedAssignment['file_size_limit_mb'];
             $fileSizeLimitBytes = (int) ($fileSizeLimitMb * 1024 * 1024);
 
+            // Enforce the assignment's configured limit before checking the submitted file's content.
             if ($fileSizeLimitMb <= 0 ||
                 $file['size'] < 1 ||
                 $file['size'] > $fileSizeLimitBytes ||
@@ -297,6 +299,7 @@ try {
                     $errorMessage = 'The submission file could not be saved.';
                   } else {
                     try {
+                      // Determine lateness using the database clock at submission time.
                       $lateCheck = $pdo->prepare(
                         'SELECT deadline < CURRENT_TIMESTAMP
                          FROM assignments

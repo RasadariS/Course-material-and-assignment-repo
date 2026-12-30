@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Provides role-authorized creation, editing, and deletion of courses, semesters, and modules. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';

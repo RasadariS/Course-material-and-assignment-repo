@@ -1,3 +1,4 @@
+/* Shared page-specific client-side initializers selected by each page's data-page attribute. */
 (function () {
   var page = document.currentScript.getAttribute('data-page');
   var initializers = {

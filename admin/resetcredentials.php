@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Issues one-time reset links and updates passwords after validating an unexpired token. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';
@@ -17,6 +18,7 @@ function findResetAccount(PDO $pdo, string $token): ?array
     return null;
   }
 
+  // Store and look up only the token digest; the emailed token itself is never persisted.
   $tokenHash = hash('sha256', $token);
   $lookup = $pdo->prepare(
     'SELECT u.user_id, u.email, u.role

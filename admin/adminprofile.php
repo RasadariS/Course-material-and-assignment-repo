@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Lets the signed-in administrator update their profile or deactivate their account. */
 session_start();
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'validation.php';
 

@@ -1,4 +1,5 @@
 <?php
+/* Shows a student's recorded material and assignment activity with action/date filters. */
 session_start();
 
 function activityPageEscape($value): string

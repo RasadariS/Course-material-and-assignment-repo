@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Lets administrators save per-role access to application forms. */
 session_start();
 
 require_once dirname(__DIR__) . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'access.php';

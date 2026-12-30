@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+/* Validates the logout request and fully closes the authenticated session. */
 session_start();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -17,6 +18,7 @@ if (empty($_SESSION['user_id']) || !is_string($submittedToken) ||
   exit('The logout request is invalid or has expired. Reload the page and try again.');
 }
 
+// Clear server-side state and expire the matching browser cookie before redirecting.
 $_SESSION = [];
 if (ini_get('session.use_cookies')) {
   $cookie = session_get_cookie_params();
