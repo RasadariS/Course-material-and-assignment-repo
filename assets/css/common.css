@@ -623,6 +623,22 @@ body.page-student-trackstudentactivity-php { min-height: 100vh; display: flex; f
 .site-header .nav-link.active { font-weight: 700; border-left-color: #4a6cf7; }
 .site-header [data-bs-toggle="menu"]::after { content: ""; display: inline-block; margin-left: 0.45rem; vertical-align: 0.15em; border-top: 0.3em solid; border-right: 0.3em solid transparent; border-left: 0.3em solid transparent; }
 .site-header .nav-item-icon { display: flex; align-items: center; padding: 0.25rem 0.75rem; }
+.site-header .deadline-notifications { position: relative; }
+.site-header .notification-button { position: relative; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
+.site-header .notification-button:hover { background: rgba(0, 0, 0, 0.08); }
+.site-header .notification-button:focus-visible { outline: 3px solid rgba(74, 108, 247, 0.45); outline-offset: 2px; }
+.site-header .notification-button img { width: 1.35rem; height: 1.35rem; }
+.site-header .notification-count { position: absolute; top: 0; right: 0; min-width: 1.1rem; height: 1.1rem; padding: 0 0.2rem; border-radius: 999px; background: #c92a2a; color: #fff; font-size: 0.68rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
+.site-header .notification-panel { position: absolute; top: calc(100% + 0.5rem); right: 0; z-index: 1100; width: min(24rem, calc(100vw - 2rem)); max-height: min(28rem, 70vh); overflow-y: auto; padding: 1rem; border: 1px solid #ced4da; border-radius: 6px; background: #fff; color: #212529; box-shadow: 0 0.75rem 1.75rem rgba(0, 0, 0, 0.2); }
+.site-header .notification-panel[hidden] { display: none; }
+.site-header .notification-heading { margin: 0 0 0.65rem; font-size: 1rem; font-weight: 700; }
+.site-header .notification-status { margin: 0 0 0.5rem; color: #59636e; font-size: 0.85rem; }
+.site-header .notification-list { margin: 0; padding: 0; list-style: none; }
+.site-header .notification-list li + li { border-top: 1px solid #e9ecef; }
+.site-header .notification-link { display: grid; gap: 0.2rem; padding: 0.7rem 0; color: #212529; text-decoration: none; }
+.site-header .notification-link:hover strong { text-decoration: underline; }
+.site-header .notification-link span { color: #59636e; font-size: 0.82rem; }
+.site-header .notification-link time { color: #a61e4d; font-size: 0.82rem; font-weight: 600; }
 
 /* Menu (dropdown) */
 .site-header .menu { display: none; margin: 0.25rem 0 0.25rem 0.75rem; padding: 0.25rem 0; background: #fff; border-left: 2px solid #dee2e6; }

@@ -147,10 +147,24 @@ if ($userId !== false && $userRole === 'student') {
               <?php endif; ?>
             <?php endforeach; ?>
 
-            <li class="nav-item nav-item-icon">
-              <img src="<?php echo $headerEscape($headerBasePath . 'assets/images/bell-fill.svg'); ?>" alt="Notifications" id="bellBtn"
-                   class="common-inline-layouts-header-html-1">
-            </li>
+            <?php if ($userId !== false && $userRole === 'student'): ?>
+              <li class="nav-item nav-item-icon deadline-notifications">
+                <button class="notification-button" id="bellBtn" type="button" aria-label="Assignment deadline notifications"
+                        aria-haspopup="true" aria-expanded="false" aria-controls="deadlineNotificationsPanel"
+                        data-endpoint="<?php echo $headerEscape($headerBasePath . 'student/assignmentnotifications.php'); ?>"
+                        data-course-path="<?php echo $headerEscape($headerBasePath . 'course/course.php'); ?>">
+                  <img src="<?php echo $headerEscape($headerBasePath . 'assets/images/bell-fill.svg'); ?>" alt="" aria-hidden="true"
+                       class="common-inline-layouts-header-html-1">
+                  <span class="notification-count" id="deadlineNotificationCount" hidden></span>
+                </button>
+                <section class="notification-panel" id="deadlineNotificationsPanel" hidden
+                         aria-labelledby="deadlineNotificationsTitle">
+                  <h2 class="notification-heading" id="deadlineNotificationsTitle">Upcoming deadlines</h2>
+                  <p class="notification-status" id="deadlineNotificationStatus" role="status" aria-live="polite">Loading deadlines...</p>
+                  <ul class="notification-list" id="deadlineNotificationList"></ul>
+                </section>
+              </li>
+            <?php endif; ?>
 
             <li class="nav-item nav-item-icon">
               <a class="user-box" href="<?php echo $headerEscape($profilePath); ?>" aria-label="<?php echo $userId !== false ? 'User profile' : 'Sign in'; ?>">
@@ -228,3 +242,6 @@ if ($userId !== false && $userRole === 'student') {
   }());
 </script>
 <script src="<?php echo $headerEscape($headerBasePath . 'assets/js/alerts.js'); ?>"></script>
+<?php if ($userId !== false && $userRole === 'student'): ?>
+  <script src="<?php echo $headerEscape($headerBasePath . 'assets/js/notifications.js'); ?>"></script>
+<?php endif; ?>
