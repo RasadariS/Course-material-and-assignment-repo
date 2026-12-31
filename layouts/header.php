@@ -227,3 +227,4 @@ if ($userId !== false && $userRole === 'student') {
     });
   }());
 </script>
+<script src="<?php echo $headerEscape($headerBasePath . 'assets/js/alerts.js'); ?>"></script>

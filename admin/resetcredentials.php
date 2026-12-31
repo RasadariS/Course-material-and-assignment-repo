@@ -251,5 +251,6 @@ try {
       <a href="../login.php">Back to login</a>
     </p>
   </main>
+  <script src="../assets/js/alerts.js"></script>
 </body>
 </html>

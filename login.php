@@ -181,6 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </form>
   </main>
 
+  <script src="assets/js/alerts.js"></script>
   <script src="assets/js/common.js" data-page="login.php"></script>
   <script>
     /* Show / hide the password with the eye button. */

@@ -1,4 +1,23 @@
 /* Shared layout, navigation, form, and page-specific styles used throughout the application. */
+.popup-source-hidden { display: none !important; }
+.app-alert-dialog {
+  width: min(420px, calc(100% - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: #212529;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.24);
+}
+.app-alert-dialog::backdrop { background: rgba(22, 30, 38, 0.58); }
+.app-alert-dialog-content { padding: 1.5rem; }
+.app-alert-dialog-title { margin: 0 0 0.75rem; font-size: 1.25rem; }
+.app-alert-dialog-message { margin: 0 0 1.25rem; white-space: pre-line; }
+.app-alert-dialog-button { min-width: 5rem; }
+.app-alert-dialog-success .app-alert-dialog-title { color: #198754; }
+.app-alert-dialog-error .app-alert-dialog-title { color: #dc3545; }
+.app-alert-dialog-warning .app-alert-dialog-title { color: #997404; }
+.app-alert-dialog-info .app-alert-dialog-title { color: #0b7285; }
+
 /* Form/page: Student profile form and view (existing profile stylesheet). */
 body.page-admin-studentprofile-html {
   min-height: 100vh;
